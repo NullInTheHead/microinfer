@@ -106,3 +106,24 @@ Each position's linear projections contribute 12 × 12 × 768² weights. The voc
 | INT4 decode | 3.56 | 1.83 | 2.4% |
 
 FP32 decode is consistent with substantial bandwidth pressure. Prefill amortizes each weight across 32 input positions. The lower quantized rates suggest that row conversion is expensive enough to offset the reduced traffic. In a pilot that reused timings from another session, the FP32 traffic estimate exceeded the measured triad rate. The harness now runs inference and ceiling measurements together. Shared-machine scheduling still affects results, as seen in the single-worker triad exceeding the two-worker result.
+
+## 8. Testing the conversion hypothesis
+
+The measurements above use scalar weight expansion with a NEON dot product. The new default on AArch64 expands 32 codes at once. A signed shift extracts the high nibble, paired left and arithmetic right shifts sign-extend the low nibble, and ZIP instructions restore their original order. A sequence of widening operations converts signed bytes to float32. The dot product and scale values stay unchanged.
+
+| Format | Scalar expansion, ms/token | NEON expansion, ms/token | Median ratio |
+|---|---:|---:|---:|
+| INT8 | 99.50 | 59.18 | 1.68× |
+| INT4 | 154.33 | 50.73 | 3.04× |
+
+The [paired runs](results/unpack.jsonl) use an eight-token prompt, two threads, one warm-up and five trials of four decode steps. Both precisions produced byte-identical hidden states and final logits across implementations on the prompt. The kernel test also checks exact equality against scalar unpacking on random blocks. The INT8 vector trials varied from 36 to 215 ms per token, so these ratios warrant a longer repeat on an idle system. Faster expansion does not correct the INT4 quality loss.
+
+To repeat on an AArch64 machine, build the ordinary release first and then run these commands.
+
+```sh
+cmake -S . -B build-unpack -DCMAKE_BUILD_TYPE=Release -DSCALAR_UNPACK=ON
+cmake --build build-unpack
+python tools/unpack_trials.py
+```
+
+For the earlier scalar-expansion benchmarks, configure the main build with `-DSCALAR_UNPACK=ON`. Return to the default with `-DSCALAR_UNPACK=OFF`.

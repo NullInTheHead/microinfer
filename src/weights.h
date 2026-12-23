@@ -8,6 +8,9 @@
 #include <stdexcept>
 #include <vector>
 #include <zlib.h>
+#if defined(__aarch64__) && !defined(SCALAR) && !defined(SCALAR_UNPACK)
+#include <arm_neon.h>
+#endif
 
 using Vec = std::vector<float>;
 using Bytes = std::vector<uint8_t>;
@@ -31,7 +34,7 @@ struct Matrix {
     Bytes codes;
 
     int stride() const { return (cols / 32) * (2 + 4 * bits); }
-    void unpack(int row, float *out) const {
+    void unpack_scalar(int row, float *out) const {
         if (bits == 32) {
             std::copy_n(fp.data() + row * cols, cols, out);
             return;
@@ -45,6 +48,42 @@ struct Matrix {
             }
         }
     }
+
+    void unpack(int row, float *out) const {
+#if defined(__aarch64__) && !defined(SCALAR) && !defined(SCALAR_UNPACK)
+        if (bits==32) return unpack_scalar(row,out);
+        auto p = codes.data()+row*stride();
+        for (int j=0;j<cols;j+=32,p+=2+bits*4) {
+            auto raw = vld1q_s8(reinterpret_cast<const int8_t*>(p+2));
+            int8x16_t first, second;
+            if (bits==4) {
+                // Sign extend and interleave low/high nibbles in input order.
+                auto lo = vshrq_n_s8(vshlq_n_s8(raw,4),4);
+                auto hi = vshrq_n_s8(raw,4);
+                first = vzip1q_s8(lo,hi);
+                second = vzip2q_s8(lo,hi);
+            } else {
+                first = raw;
+                second = vld1q_s8(reinterpret_cast<const int8_t*>(p+18));
+            }
+            float scale = scale16(p);
+            auto write8 = [scale](float *dest, int8x8_t v) {
+                auto wide = vmovl_s8(v);
+                auto a = vcvtq_f32_s32(vmovl_s16(vget_low_s16(wide)));
+                auto b = vcvtq_f32_s32(vmovl_s16(vget_high_s16(wide)));
+                vst1q_f32(dest,vmulq_n_f32(a,scale));
+                vst1q_f32(dest+4,vmulq_n_f32(b,scale));
+            };
+            write8(out+j,vget_low_s8(first));
+            write8(out+j+8,vget_high_s8(first));
+            write8(out+j+16,vget_low_s8(second));
+            write8(out+j+24,vget_high_s8(second));
+        }
+#else
+        unpack_scalar(row,out);
+#endif
+    }
+
 };
 
 class Reader {

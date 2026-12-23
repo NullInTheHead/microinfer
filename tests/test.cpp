@@ -37,6 +37,18 @@ int main(int argc, char **argv) {
         for (int j=0;j<96;++j) check(v[j]==((bits==4 && j%2)?-1:-2),"unpack");
     }
 
+    for (int bits : {4,8}) {
+        Matrix w{3,768,bits,{},{}};
+        w.codes.resize(w.rows*w.stride());
+        for (auto &b : w.codes) b = uint8_t(rng());
+        for (size_t i=0; i<w.codes.size(); i+=bits*4+2) w.codes[i+1] &= 0x3f;
+        Vec ref(w.cols), got(w.cols);
+        for (int j=0;j<w.rows;++j) {
+            w.unpack_scalar(j,ref.data());
+            w.unpack(j,got.data());
+            close(ref,got,0);
+        }
+    }
     Reader reader(argv[1],false);
     Model m(reader);
     Vec constant(m.d,12);
