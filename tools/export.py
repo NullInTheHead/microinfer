@@ -42,20 +42,25 @@ def weights(small):
     return load_file("models/gpt2.safetensors"), 12, 12
 
 
-def pack(x, bits):
+def pack(x, bits, *, fit_int4=False):
     if bits == 32:
         return x.astype("<f4", copy=False).tobytes()
     limit = (1 << (bits - 1)) - 1
     blocks = x.reshape(-1, 32)
     scales = (np.abs(blocks).max(axis=1) / limit).astype("<f2")
+    if bits == 4 and fit_int4:
+        from int4_scales import fit_block_scales
+
+        scales = fit_block_scales(blocks, scales)
     scaled = blocks / np.where(scales == 0, 1, scales).astype(np.float32)[:, None]
-    q = np.rint(scaled).clip(-limit, limit).astype(np.int8).view(np.uint8)
+    lower = -8 if bits == 4 and fit_int4 else -limit
+    q = np.rint(scaled).clip(lower, limit).astype(np.int8).view(np.uint8)
     if bits == 4:
         q = (q[:, ::2] & 15) | (q[:, 1::2] << 4)
     return np.concatenate([scales.view("u1").reshape(-1, 2), q], axis=1).tobytes()
 
 
-def export(path, small, bits, embed):
+def export(path, small, bits, embed, *, fit_int4=False, protect=()):
     w, heads, layers = weights(small)
     vocab, width = w["wte.weight"].shape
     context = len(w["wpe.weight"])
@@ -66,7 +71,7 @@ def export(path, small, bits, embed):
             x = w[key]
             if transpose:
                 x = x.T.copy()
-            data = pack(x, precision)
+            data = pack(x, precision, fit_int4=fit_int4)
             f.write(struct.pack("<3I", precision, len(data), zlib.crc32(data)))
             f.write(data)
 
@@ -76,7 +81,8 @@ def export(path, small, bits, embed):
             for name in ["ln_1", "attn.c_attn", "attn.c_proj", "ln_2", "mlp.c_fc", "mlp.c_proj"]:
                 prefix = f"h.{layer}.{name}."
                 linear = not name.startswith("ln")
-                put(prefix + "weight", bits if linear else 32, transpose=linear)
+                precision = 8 if name in protect else bits
+                put(prefix + "weight", precision if linear else 32, transpose=linear)
                 put(prefix + "bias")
         put("ln_f.weight")
         put("ln_f.bias")

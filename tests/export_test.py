@@ -35,3 +35,21 @@ for bits in [4, 8]:
         codes[codes >= 8] -= 16
     # Allow for the scale rounding down when stored as fp16.
     assert np.all(np.abs(xs - codes * scale) <= scale * 0.5 + np.abs(xs) * 0.0005)
+
+# Fitting is opt-in. It must never increase squared error for an individual block.
+xs[1, 0] = -50
+xs[2, 0] = 50
+errors = []
+for fit in (False, True):
+    packed = np.frombuffer(pack(xs, 4, fit_int4=fit), dtype="u1").reshape(len(xs), 18)
+    scales = packed[:, :2].copy().view("<f2").astype("f4")
+    z = packed[:, 2:]
+    codes = np.stack([z & 15, z >> 4], axis=-1).reshape(xs.shape).astype("i1")
+    codes[codes >= 8] -= 16
+    errors.append(np.sum((xs - scales * codes) ** 2, axis=1))
+assert np.all(errors[1] <= errors[0] + 1e-6)
+assert errors[1].sum() < errors[0].sum()
+with TemporaryDirectory() as tmp:
+    mixed = Path(tmp) / "mixed.minf"
+    export(mixed, True, 4, 8, fit_int4=True, protect=("attn.c_attn",))
+    subprocess.run(["build/microinfer", mixed, "generate", "5"], input=b"1 2", check=True)
