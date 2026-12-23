@@ -32,6 +32,7 @@ jobs:
           cmake --build build
       - run: ctest --test-dir build --output-on-failure
       - run: python tests/test_cli.py
+      - run: python tests/check_quality.py
       - run: python -m pip install "numpy>=2,<3"
       - run: python tests/export_test.py
       - run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu

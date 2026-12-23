@@ -46,13 +46,20 @@ THREADS=3 python tools/verify.py --output results/parity.json
 THREADS=3 python tools/ppl.py --windows 1 > results/ppl.jsonl
 python tools/bench.py
 python tools/plot.py
+python tools/profile.py
+python tools/roofline.py
+tools/quality.sh
 ```
 
 The full model matched all 400 greedy tokens from PyTorch over eight prompts. The largest last-position logit deviation was 0.000088. The strict hidden-state target of 0.001 was missed on seven prompts. [The report](REPORT.md) covers these differences, measurement limits and the INT4 quality regression.
 
 - [Raw parity results](results/parity.json)
 - [WikiText-2 sample](results/ppl.jsonl)
+- [Four-window quality check](results/quality.jsonl)
 - [Timing trials](results/bench.jsonl)
+- [Stage profile](results/profile.json)
+- [Matched llama.cpp comparison](REPORT.md#6-a-matched-llamacpp-run)
+- [Roofline measurements](results/roofline.json)
 
 ## Development checks
 
@@ -70,6 +77,7 @@ python tests/export_test.py
 python tests/test_cli.py
 python tools/verify.py --tiny --strict
 python tests/check_report.py
+python tests/check_quality.py
 ```
 
 The report check expects the measurements recorded alongside the report. Rerunning timings in place changes the source values. Use a separate checkout for new benchmark runs or update the corresponding report tables.

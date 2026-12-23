@@ -133,3 +133,18 @@ For the earlier scalar-expansion benchmarks, configure the main build with `-DSC
 The `profile` subcommand collects per-stage wall time during cached decode with a monotonic clock. The [profile script](tools/profile.py) warms up once and reports five FP32 trials using two CPU threads, the same five-token prompt as the comparison and 16 decode steps. It excludes prompt evaluation, output sampling and tokenization.
 
 In the trial with median total latency (50.03 ms/token), the MLP accounted for 48.82%, attention including its projections for 29.93%, and the vocabulary projection for 20.79%. Layer normalization took 0.28%. The remaining 0.18% includes embedding lookup and temporary copies. The [complete profile](results/profile.json) measures a separate instrumented run on a shared machine. Its wall time includes scheduling stalls and timing overhead. The fractions support prioritizing matrix projection performance over optimizing normalization.
+
+## 10. Does the quality result hold on a longer sample?
+
+The [four-window run](results/quality.jsonl) extends the original sample to the first four contiguous, nonoverlapping contexts from the same WikiText-2 raw test stream. Each window has 1,024 tokens. The cache resets between windows, yielding 4,092 targets. The program sums negative log likelihood across all targets before exponentiation.
+
+| Implementation | Four-window perplexity |
+|---|---:|
+| PyTorch | 28.2148 |
+| FP32 | 28.2157 |
+| INT8 | 28.5251 |
+| INT4 | 682.1969 |
+
+The FP32 deviation from PyTorch is 0.0032%. INT8 increases perplexity by 1.10% versus FP32. INT4 reaches 24.18 times the FP32 perplexity. This supports keeping INT4 experimental. These four contexts still cover only a small part of the test split and include the initial window.
+
+Run `tools/quality.sh` to repeat with two threads and a tile size of 64. The script keeps the prior results until all four measurements pass structural validation and FP32 agrees within 1% relative error. CI validates the saved measurements without fetching the dataset or model weights.

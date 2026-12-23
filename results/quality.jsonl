@@ -1,0 +1,4 @@
+{"model": "torch", "windows": 4, "targets": 4092, "perplexity": 28.214790196410043}
+{"model": "32", "windows": 4, "targets": 4092, "perplexity": 28.215690984604855}
+{"model": "8", "windows": 4, "targets": 4092, "perplexity": 28.525062459003802}
+{"model": "4", "windows": 4, "targets": 4092, "perplexity": 682.1968705335865}
