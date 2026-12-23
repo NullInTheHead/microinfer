@@ -84,3 +84,25 @@ The [comparison driver](compare/llama_driver.cpp) uses the CPU API from [llama.c
 The FP32 continuations agree exactly. The timing difference is small relative to the noise on this shared laptop. The INT8 gap is substantial. MicroInfer converts rows back to FP32 and uses FP32 activations. The [ggml CPU type table](https://github.com/ggml-org/llama.cpp/blob/4663bd353c61c1136cd8a97b9908755e4ab30cec/ggml/src/ggml-cpu/ggml-cpu.c#L300-L303) registers Q8_0 dot products with quantized activations. Input rounding is one plausible reason for the different greedy choices beginning at token four. This means the two runs use the same prompt, lengths and weights but differ in later token IDs. The [trial data](results/llama.jsonl) retains both sequences. A longer context sweep and teacher-forced comparison remain open.
 
 To reproduce, install `python -m pip install -r compare/requirements.txt` after the main requirements and run `compare/run.sh` from the project root with the FP32 and INT8 model exports present. The script clones a pinned llama.cpp tag, builds the static CPU library, writes two GGUF files and executes the paired harness. Allow an additional 1 GB of scratch space.
+
+## 7. How close does decode get to the bandwidth limit?
+
+![Projection roofline](results/roofline.png)
+
+Run `python tools/roofline.py` after building the release targets. The [raw measurements](results/roofline.json) place three trials per format next to two empirical ceilings. The bandwidth test rotates three arrays of 16,777,216 floats through a STREAM-style triad. Logical traffic is 12 bytes per element. The compute test performs two million iterations of eight independent four-lane NEON fused multiply-adds per worker. Both use the fastest of five warmed trials. Worker dispatch is included.
+
+| Workers | Triad GB/s | FMA GFLOP/s |
+|---|---:|---:|
+| One | 24.44 | 17.13 |
+| Two | 21.07 | 25.02 |
+
+Each position's linear projections contribute 12 × 12 × 768² weights. The vocabulary projection adds another 50,257 × 768. The model counts two operations per multiply-add and a single read of each weight. At prefill only the last row goes through the vocabulary projection. The denominator includes normalization, attention and other work omitted from the numerator. These effective projection rates are estimates. They do not measure DRAM transactions directly.
+
+| Case | FLOP/byte | Effective GFLOP/s | Ideal weight traffic / triad |
+|---|---:|---:|---:|
+| FP32 decode | 0.50 | 8.19 | 77.8% |
+| FP32 prefill | 11.16 | 15.73 | 6.7% |
+| INT8 decode | 1.88 | 2.77 | 7.0% |
+| INT4 decode | 3.56 | 1.83 | 2.4% |
+
+FP32 decode is consistent with substantial bandwidth pressure. Prefill amortizes each weight across 32 input positions. The lower quantized rates suggest that row conversion is expensive enough to offset the reduced traffic. In a pilot that reused timings from another session, the FP32 traffic estimate exceeded the measured triad rate. The harness now runs inference and ceiling measurements together. Shared-machine scheduling still affects results, as seen in the single-worker triad exceeding the two-worker result.
