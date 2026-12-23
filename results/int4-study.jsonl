@@ -1,0 +1,11 @@
+{"policy": "attention8", "offset": 0, "windows": 4, "targets": 4092, "bytes": 106574140, "perplexity": 28.782850164378427}
+{"policy": "embed8", "offset": 0, "windows": 4, "targets": 4092, "bytes": 92418364, "perplexity": 30.85106787926054}
+{"policy": "fit4-embed8", "offset": 0, "windows": 4, "targets": 4092, "bytes": 92418364, "perplexity": 30.10486132603674}
+{"policy": "fit4", "offset": 0, "windows": 4, "targets": 4092, "bytes": 73119676, "perplexity": 316.03564498793577}
+{"policy": "mlp-output8", "offset": 0, "windows": 4, "targets": 4092, "bytes": 106574140, "perplexity": 29.947628554188253}
+{"policy": "mlp8", "offset": 0, "windows": 4, "targets": 4092, "bytes": 120729916, "perplexity": 29.793215254521527}
+{"policy": "32", "offset": 4, "windows": 8, "targets": 8184, "bytes": 497761036, "perplexity": 32.6221196780572}
+{"policy": "4", "offset": 4, "windows": 8, "targets": 8184, "bytes": 73119676, "perplexity": 838.149836581196}
+{"policy": "8", "offset": 4, "windows": 8, "targets": 8184, "bytes": 134885692, "perplexity": 32.79146419810114}
+{"policy": "attention8", "offset": 4, "windows": 8, "targets": 8184, "bytes": 106574140, "perplexity": 33.26708535623537}
+{"policy": "fit4", "offset": 4, "windows": 8, "targets": 8184, "bytes": 73119676, "perplexity": 345.7064328130387}

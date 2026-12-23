@@ -37,3 +37,33 @@ Evaluate it, fit4 and the three baselines on the next eight disjoint windows usi
 `python tools/int4_study.py POLICY --offset 4 --count 8`. These are 8,184 additional
 targets from the same corpus. No retuning on the second slice. Every run prints a
 JSON record and uses two threads, tile size 64 and a 1,024-token context.
+
+## Results on GPT-2 small
+
+Lower perplexity is better. The two slices contain different text, so compare
+within a column. Dashes indicate runs outside this experiment. The original
+four-window baseline measurements are in [the quality log](results/quality.jsonl).
+
+| Policy | MiB | First four windows | Next eight windows |
+|---|---:|---:|---:|
+| 32 | 474.70 | — | 32.6221 |
+| 8 | 128.64 | — | 32.7915 |
+| 4 | 69.73 | — | 838.1498 |
+| attention8 | 101.64 | 28.7829 | 33.2671 |
+| embed8 | 88.14 | 30.8511 | — |
+| fit4 | 69.73 | 316.0356 | 345.7064 |
+| fit4-embed8 | 88.14 | 30.1049 | — |
+| mlp-output8 | 101.64 | 29.9476 | — |
+| mlp8 | 115.14 | 29.7932 | — |
+
+The best candidate on the first four windows was **attention8**. On the next
+8,184 targets its perplexity was 1.98% above FP32 while its file was 78.6% smaller.
+This is mixed precision. It retains INT8 token embeddings and attention weights,
+and compresses the MLP projections to four bits.
+
+Fitting scales reduced pure INT4 perplexity from 838.15 to 345.71 on the second
+slice. That remains far behind FP32. On the first slice, changing only the tied
+embedding and output weights to INT8 helped more than fitting scales alone.
+The experiment cannot separate input embedding error from output projection error
+because the two matrices share weights. These results cover one model and a small
+sample of one corpus. See [the recorded measurements](results/int4-study.jsonl).
