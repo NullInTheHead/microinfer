@@ -67,3 +67,5 @@ A prompt tile of 32 gave a median 344.86 ms for prefill versus 571.51 ms at tile
 ## 5. Scope and follow-up
 
 The remaining comparisons are an aligned llama.cpp run, measured bandwidth and compute ceilings, longer contexts and thread sweeps on an idle laptop, full test-split quality, and isolating the effect of quantizing the tied embedding. All underlying [timing rows](results/bench.jsonl) and [quality measurements](results/ppl.jsonl) are included.
+
+To enforce the strict 0.001 criterion on the saved results, run `python tools/verify.py --audit results/parity.json --strict`. It exits nonzero for the current GPT-2 run. The same flag enforces this target on fresh traces. The tiny fixture passes and CI enforces it.

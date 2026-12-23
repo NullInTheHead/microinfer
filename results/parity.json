@@ -17,7 +17,8 @@
       0.0009765625
     ],
     "logits_max_abs": 8.7738037109375e-05,
-    "greedy_match": true
+    "greedy_match": true,
+    "hidden_target_met": false
   },
   {
     "length": 5,
@@ -37,7 +38,8 @@
       0.00506591796875
     ],
     "logits_max_abs": 5.340576171875e-05,
-    "greedy_match": true
+    "greedy_match": true,
+    "hidden_target_met": false
   },
   {
     "length": 11,
@@ -57,7 +59,8 @@
       0.002960205078125
     ],
     "logits_max_abs": 4.57763671875e-05,
-    "greedy_match": true
+    "greedy_match": true,
+    "hidden_target_met": false
   },
   {
     "length": 61,
@@ -77,7 +80,8 @@
       0.000701904296875
     ],
     "logits_max_abs": 6.103515625e-05,
-    "greedy_match": true
+    "greedy_match": true,
+    "hidden_target_met": false
   },
   {
     "length": 10,
@@ -97,7 +101,8 @@
       0.00408935546875
     ],
     "logits_max_abs": 6.103515625e-05,
-    "greedy_match": true
+    "greedy_match": true,
+    "hidden_target_met": false
   },
   {
     "length": 4,
@@ -117,7 +122,8 @@
       0.0001220703125
     ],
     "logits_max_abs": 4.57763671875e-05,
-    "greedy_match": true
+    "greedy_match": true,
+    "hidden_target_met": true
   },
   {
     "length": 8,
@@ -137,7 +143,8 @@
       0.001800537109375
     ],
     "logits_max_abs": 8.392333984375e-05,
-    "greedy_match": true
+    "greedy_match": true,
+    "hidden_target_met": false
   },
   {
     "length": 209,
@@ -157,6 +164,7 @@
       0.002685546875
     ],
     "logits_max_abs": 4.9591064453125e-05,
-    "greedy_match": true
+    "greedy_match": true,
+    "hidden_target_met": false
   }
 ]
