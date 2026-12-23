@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 340">
+<title>Median milliseconds per decoded token, with minimum and maximum</title>
+<rect width="900" height="340" fill="#f5f8fa"/>
+<g font-family="system-ui,sans-serif" fill="#152f43">
+<text x="34" y="33" font-size="19" font-weight="600">Worker count</text>
+<path d="M79 257 h335" stroke="#d2dee5"/><text x="70" y="261" text-anchor="end" font-size="12">0.0</text>
+<path d="M79 208 h335" stroke="#d2dee5"/><text x="70" y="212" text-anchor="end" font-size="12">16.1</text>
+<path d="M79 159 h335" stroke="#d2dee5"/><text x="70" y="163" text-anchor="end" font-size="12">32.1</text>
+<path d="M79 110 h335" stroke="#d2dee5"/><text x="70" y="114" text-anchor="end" font-size="12">48.2</text>
+<path d="M79 61 h335" stroke="#d2dee5"/><text x="70" y="65" text-anchor="end" font-size="12">64.3</text>
+<rect x="104.875" y="97.3602159710156" width="32" height="159.6397840289844" fill="#146b80"/><path d="M120.875 152.9882700235744 V95.18845770892253 M115.875 152.9882700235744 h10 M115.875 95.18845770892253 h10" stroke="#102533" stroke-width="2"/><text x="120.875" y="86.18845770892253" text-anchor="middle" font-size="13">52.4</text><text x="120.875" y="280" text-anchor="middle" font-size="14">1</text>
+<rect x="188.625" y="176.24547739391622" width="32" height="80.75452260608378" fill="#146b80"/><path d="M204.625 188.84271209839892 V90.89830508474577 M199.625 188.84271209839892 h10 M199.625 90.89830508474577 h10" stroke="#102533" stroke-width="2"/><text x="204.625" y="81.89830508474577" text-anchor="middle" font-size="13">26.5</text><text x="204.625" y="280" text-anchor="middle" font-size="14">2</text>
+<rect x="272.375" y="212.24201991105124" width="32" height="44.757980088948756" fill="#146b80"/><path d="M288.375 217.09782987532668 V163.56286044941862 M283.375 217.09782987532668 h10 M283.375 163.56286044941862 h10" stroke="#102533" stroke-width="2"/><text x="288.375" y="154.56286044941862" text-anchor="middle" font-size="13">14.7</text><text x="288.375" y="280" text-anchor="middle" font-size="14">4</text>
+<rect x="356.125" y="211.63824549951738" width="32" height="45.36175450048262" fill="#146b80"/><path d="M372.125 227.64473206048038 V208.80050576530817 M367.125 227.64473206048038 h10 M367.125 208.80050576530817 h10" stroke="#102533" stroke-width="2"/><text x="372.125" y="199.80050576530817" text-anchor="middle" font-size="13">14.9</text><text x="372.125" y="280" text-anchor="middle" font-size="14">8</text>
+<text x="478" y="33" font-size="19" font-weight="600">Prompt tokens</text>
+<path d="M523 257 h335" stroke="#d2dee5"/><text x="514" y="261" text-anchor="end" font-size="12">0.0</text>
+<path d="M523 208 h335" stroke="#d2dee5"/><text x="514" y="212" text-anchor="end" font-size="12">105.5</text>
+<path d="M523 159 h335" stroke="#d2dee5"/><text x="514" y="163" text-anchor="end" font-size="12">211.0</text>
+<path d="M523 110 h335" stroke="#d2dee5"/><text x="514" y="114" text-anchor="end" font-size="12">316.5</text>
+<path d="M523 61 h335" stroke="#d2dee5"/><text x="514" y="65" text-anchor="end" font-size="12">422.0</text>
+<rect x="540.5" y="244.70135148051733" width="32" height="12.298648519482668" fill="#66408a"/><path d="M556.5 246.61986894490255 V231.7032574978141 M551.5 246.61986894490255 h10 M551.5 231.7032574978141 h10" stroke="#102533" stroke-width="2"/><text x="556.5" y="222.7032574978141" text-anchor="middle" font-size="13">26.5</text><text x="556.5" y="280" text-anchor="middle" font-size="14">16</text>
+<rect x="607.5" y="223.81147299107477" width="32" height="33.188527008925234" fill="#66408a"/><path d="M623.5 247.08947870017022 V157.31799179200834 M618.5 247.08947870017022 h10 M618.5 157.31799179200834 h10" stroke="#102533" stroke-width="2"/><text x="623.5" y="148.31799179200834" text-anchor="middle" font-size="13">71.5</text><text x="623.5" y="280" text-anchor="middle" font-size="14">64</text>
+<rect x="674.5" y="245.06767681176254" width="32" height="11.932323188237461" fill="#66408a"/><path d="M690.5 248.22003446384076 V237.98075847082072 M685.5 248.22003446384076 h10 M685.5 237.98075847082072 h10" stroke="#102533" stroke-width="2"/><text x="690.5" y="228.98075847082072" text-anchor="middle" font-size="13">25.7</text><text x="690.5" y="280" text-anchor="middle" font-size="14">128</text>
+<rect x="741.5" y="110.50191168023565" width="32" height="146.49808831976435" fill="#66408a"/><path d="M757.5 235.87694206225848 V90.89830508474574 M752.5 235.87694206225848 h10 M752.5 90.89830508474574 h10" stroke="#102533" stroke-width="2"/><text x="757.5" y="81.89830508474574" text-anchor="middle" font-size="13">315.5</text><text x="757.5" y="280" text-anchor="middle" font-size="14">256</text>
+<rect x="808.5" y="221.42543560913816" width="32" height="35.57456439086184" fill="#66408a"/><path d="M824.5 225.31007239700168 V117.62640065923242 M819.5 225.31007239700168 h10 M819.5 117.62640065923242 h10" stroke="#102533" stroke-width="2"/><text x="824.5" y="108.62640065923242" text-anchor="middle" font-size="13">76.6</text><text x="824.5" y="280" text-anchor="middle" font-size="14">512</text>
+<text x="450" y="319" text-anchor="middle" font-size="14">Median ms/token · Whiskers span three trials · Lower is faster</text></g></svg>

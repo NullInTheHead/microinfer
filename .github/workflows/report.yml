@@ -13,3 +13,4 @@ jobs:
       - run: python tests/check_report.py
       - run: python tests/check_int4.py
       - run: python tests/test_scaling.py
+      - run: python tools/scaling_report.py --check
