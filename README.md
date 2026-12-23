@@ -55,6 +55,7 @@ The full model matched all 400 greedy tokens from PyTorch over eight prompts. Th
 
 - [Raw parity results](results/parity.json)
 - [WikiText-2 sample](results/ppl.jsonl)
+- [Matched WikiText-2 windows](docs/corpus.md)
 - [Four-window quality check](results/quality.jsonl)
 - [Timing trials](results/bench.jsonl)
 - [Stage profile](results/profile.json)

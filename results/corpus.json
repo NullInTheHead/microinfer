@@ -1,0 +1,59 @@
+{
+  "environment": {
+    "inputs": "17dea61b813e6b0f03f06b7e7e10a68b9ecc129da484a7163f30a97f275ee81b",
+    "binary": "7099aabefed272293c03ee636a3ea258accf8545eb12e9da59bb538bba8ff0f8",
+    "threads": 2,
+    "tile": 64,
+    "code": "75723512a0ce700b4e5db5a7ba4657f850a273ef"
+  },
+  "blocks": [
+    {
+      "model": "torch",
+      "start": 0,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 28773.415283203125,
+      "weight_sha256": "248dfc3911869ec493c76e65bf2fcf7f615828b0254c12b473182f0f81d3a707"
+    },
+    {
+      "model": "32",
+      "start": 0,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 28773.66879987,
+      "weight_sha256": "2d44415313a59bc566f4497d83d1fe5901079a72f8622aff068bd749a243e7cf"
+    },
+    {
+      "model": "8",
+      "start": 0,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 28836.36121187,
+      "weight_sha256": "10b9c6d02e88552438ea873516e734f21d0fc19baec3775b1a04b0d66add803b"
+    },
+    {
+      "model": "4",
+      "start": 0,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 55424.04091148,
+      "weight_sha256": "a5dd240a1024993f3907044b9e205545200a6d9d1d828470e990a51a028f88b8"
+    },
+    {
+      "model": "fit4",
+      "start": 0,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 48658.62120388,
+      "weight_sha256": "bb2637dfb3cc8de68ca209de70cefffe21c555378a0c13158f61bfd45b10ea60"
+    },
+    {
+      "model": "attention8",
+      "start": 0,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 28959.98100814,
+      "weight_sha256": "b7bb37a475f3f1dd467786fa4017e6f2bbd3d53e0d9992478baee3f94d337600"
+    }
+  ]
+}
