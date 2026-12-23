@@ -1,5 +1,6 @@
 #pragma once
 #include "kernels.h"
+#include "profile.h"
 
 struct KV {
     Vec keys, values;
@@ -49,7 +50,10 @@ public:
         for (int i=0;i<m.layers;++i) cache.emplace_back(m.context*m.d);
     }
     void reset() { used = 0; }
-    Vec forward(const std::vector<int> &ids, bool all = false, std::ostream *trace = nullptr) {
+    Vec forward(const std::vector<int> &ids, bool all = false, std::ostream *trace = nullptr,
+                Profile *profile = nullptr) {
+        if (profile) profile->start();
+        auto mark = [&](Profile::Stage stage) { if (profile) profile->record(stage); };
         check(!ids.empty() && ids.size() <= size_t(m.context-used), "invalid sequence length");
         int t = int(ids.size()), d = m.d;
         Vec x(t*d);
@@ -65,20 +69,30 @@ public:
         for (int i=0;i<m.layers;++i) {
             auto &b = m.blocks[i];
             Vec z = x;
+            mark(Profile::Other);
             normalize(z,b.ln1);
+            mark(Profile::LayerNorm);
             z = linear(attend(linear(z,b.qkv),cache[i],t),b.proj);
             for (size_t j=0;j<x.size();++j) x[j] += z[j];
+            mark(Profile::Attention);
             z = x;
+            mark(Profile::Other);
             normalize(z,b.ln2);
+            mark(Profile::LayerNorm);
             z = linear(z,b.up);
             gelu(z);
             z = linear(z,b.down);
             for (size_t j=0;j<x.size();++j) x[j] += z[j];
+            mark(Profile::MLP);
             dump();
         }
         used += t;
         if (!all) x = Vec(x.end()-d,x.end());
+        mark(Profile::Other);
         normalize(x,m.final_norm);
-        return project(x,m.token,{},pool,tile);
+        mark(Profile::LayerNorm);
+        Vec logits = project(x,m.token,{},pool,tile);
+        mark(Profile::Vocabulary);
+        return logits;
     }
 };

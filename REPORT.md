@@ -127,3 +127,9 @@ python tools/unpack_trials.py
 ```
 
 For the earlier scalar-expansion benchmarks, configure the main build with `-DSCALAR_UNPACK=ON`. Return to the default with `-DSCALAR_UNPACK=OFF`.
+
+## 9. Where does decode spend time?
+
+The `profile` subcommand collects per-stage wall time during cached decode with a monotonic clock. The [profile script](tools/profile.py) warms up once and reports five FP32 trials using two CPU threads, the same five-token prompt as the comparison and 16 decode steps. It excludes prompt evaluation, output sampling and tokenization.
+
+In the trial with median total latency (50.03 ms/token), the MLP accounted for 48.82%, attention including its projections for 29.93%, and the vocabulary projection for 20.79%. Layer normalization took 0.28%. The remaining 0.18% includes embedding lookup and temporary copies. The [complete profile](results/profile.json) measures a separate instrumented run on a shared machine. Its wall time includes scheduling stalls and timing overhead. The fractions support prioritizing matrix projection performance over optimizing normalization.

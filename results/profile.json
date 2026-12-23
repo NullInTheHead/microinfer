@@ -1,0 +1,49 @@
+{
+  "threads": 2,
+  "decode_steps": 16,
+  "stage_ms_per_token": [
+    {
+      "other": 0.0440912,
+      "layernorm": 0.108441,
+      "attention": 11.2935,
+      "mlp": 19.1187,
+      "vocabulary": 10.5848
+    },
+    {
+      "other": 0.0332056,
+      "layernorm": 0.169328,
+      "attention": 13.5421,
+      "mlp": 22.2766,
+      "vocabulary": 11.8661
+    },
+    {
+      "other": 0.0774102,
+      "layernorm": 0.163405,
+      "attention": 20.5015,
+      "mlp": 31.7218,
+      "vocabulary": 13.3022
+    },
+    {
+      "other": 0.0441581,
+      "layernorm": 0.132967,
+      "attention": 23.9442,
+      "mlp": 33.9337,
+      "vocabulary": 13.0084
+    },
+    {
+      "other": 0.0885829,
+      "layernorm": 0.138143,
+      "attention": 14.9755,
+      "mlp": 24.4258,
+      "vocabulary": 10.4032
+    }
+  ],
+  "median_total_ms": 50.0312259,
+  "median_trial_percent": {
+    "other": 0.18,
+    "layernorm": 0.28,
+    "attention": 29.93,
+    "mlp": 48.82,
+    "vocabulary": 20.79
+  }
+}

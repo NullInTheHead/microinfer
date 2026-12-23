@@ -13,7 +13,7 @@ int setting(const char *name, int fallback) {
 }
 
 int main(int argc, char **argv) try {
-    check(argc >= 3, "usage: microinfer WEIGHTS info|generate|trace|ppl|bench [count]");
+    check(argc >= 3, "usage: microinfer WEIGHTS info|generate|trace|ppl|bench|profile [count]");
     std::string cmd = argv[2];
     int count = argc>3 ? std::stoi(argv[3]) : 1;
     auto t = Clock::now();
@@ -52,19 +52,25 @@ int main(int argc, char **argv) try {
             }
             std::cout << std::setprecision(12) << nll << ' ' << ids.size()-1 << '\n';
         } else {
-            check(cmd == "generate" || cmd == "bench", "unknown command");
+            check(cmd == "generate" || cmd == "bench" || cmd == "profile", "unknown command");
             check(count>0 && size_t(count-1)+ids.size()<=size_t(m.context),"generation exceeds context");
+            Profile profile;
+            if (cmd == "profile") check(count>1 && cache,"profile needs cached decode steps");
             t = Clock::now();
             for (int i=0; i<count; ++i) {
                 id = int(std::max_element(logits.begin(),logits.end())-logits.begin());
                 if (cmd == "generate") std::cout << (i ? " " : "") << id;
                 if (i+1 == count) break;
-                if (cache) logits = engine.forward({id});
+                if (cache) logits = engine.forward({id},false,nullptr,cmd=="profile" ? &profile : nullptr);
                 else {
                     engine.reset();
                     ids.push_back(id);
                     logits = engine.forward(ids);
                 }
+            }
+            if (cmd == "profile") {
+                profile.report(std::cout,count-1);
+                continue;
             }
             if (cmd == "bench") {
                 check(count > 1,"need at least one decode step");
