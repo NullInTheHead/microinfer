@@ -16,7 +16,9 @@ using Vec = std::vector<float>;
 using Bytes = std::vector<uint8_t>;
 
 inline void check(bool ok, const char *message) {
-    if (!ok) throw std::runtime_error(message);
+    if (!ok) {
+        throw std::runtime_error(message);
+    }
 }
 
 inline float scale16(const uint8_t *p) {
@@ -26,7 +28,9 @@ inline float scale16(const uint8_t *p) {
     return std::ldexp(float((x & 1023) + (e ? 1024 : 0)), (e ? e : 1) - 25);
 }
 
-inline int nibble(int x) { return ((x & 15) ^ 8) - 8; }
+inline int nibble(int x) {
+    return ((x & 15) ^ 8) - 8;
+}
 
 struct Matrix {
     int rows, cols, bits;
@@ -40,62 +44,65 @@ struct Matrix {
             return;
         }
         auto p = codes.data() + row * stride();
-        for (int j = 0; j < cols; j += 32, p += 2 + bits*4) {
+        for (int j = 0; j < cols; j += 32, p += 2 + bits * 4) {
             float s = scale16(p);
             for (int k = 0; k < 32; ++k) {
-                int code = bits == 8 ? int(int8_t(p[2+k])) : nibble(p[2+k/2] >> (4*(k%2)));
-                out[j+k] = s * code;
+                int code =
+                    bits == 8 ? int(int8_t(p[2 + k])) : nibble(p[2 + k / 2] >> (4 * (k % 2)));
+                out[j + k] = s * code;
             }
         }
     }
 
     void unpack(int row, float *out) const {
 #if defined(__aarch64__) && !defined(SCALAR) && !defined(SCALAR_UNPACK)
-        if (bits==32) return unpack_scalar(row,out);
-        auto p = codes.data()+row*stride();
-        for (int j=0;j<cols;j+=32,p+=2+bits*4) {
-            auto raw = vld1q_s8(reinterpret_cast<const int8_t*>(p+2));
+        if (bits == 32) {
+            return unpack_scalar(row, out);
+        }
+        auto p = codes.data() + row * stride();
+        for (int j = 0; j < cols; j += 32, p += 2 + bits * 4) {
+            auto raw = vld1q_s8(reinterpret_cast<const int8_t *>(p + 2));
             int8x16_t first, second;
-            if (bits==4) {
+            if (bits == 4) {
                 // Sign extend and interleave low/high nibbles in input order.
-                auto lo = vshrq_n_s8(vshlq_n_s8(raw,4),4);
-                auto hi = vshrq_n_s8(raw,4);
-                first = vzip1q_s8(lo,hi);
-                second = vzip2q_s8(lo,hi);
+                auto lo = vshrq_n_s8(vshlq_n_s8(raw, 4), 4);
+                auto hi = vshrq_n_s8(raw, 4);
+                first = vzip1q_s8(lo, hi);
+                second = vzip2q_s8(lo, hi);
             } else {
                 first = raw;
-                second = vld1q_s8(reinterpret_cast<const int8_t*>(p+18));
+                second = vld1q_s8(reinterpret_cast<const int8_t *>(p + 18));
             }
             float scale = scale16(p);
             auto write8 = [scale](float *dest, int8x8_t v) {
                 auto wide = vmovl_s8(v);
                 auto a = vcvtq_f32_s32(vmovl_s16(vget_low_s16(wide)));
                 auto b = vcvtq_f32_s32(vmovl_s16(vget_high_s16(wide)));
-                vst1q_f32(dest,vmulq_n_f32(a,scale));
-                vst1q_f32(dest+4,vmulq_n_f32(b,scale));
+                vst1q_f32(dest, vmulq_n_f32(a, scale));
+                vst1q_f32(dest + 4, vmulq_n_f32(b, scale));
             };
-            write8(out+j,vget_low_s8(first));
-            write8(out+j+8,vget_high_s8(first));
-            write8(out+j+16,vget_low_s8(second));
-            write8(out+j+24,vget_high_s8(second));
+            write8(out + j, vget_low_s8(first));
+            write8(out + j + 8, vget_high_s8(first));
+            write8(out + j + 16, vget_low_s8(second));
+            write8(out + j + 24, vget_high_s8(second));
         }
 #else
-        unpack_scalar(row,out);
+        unpack_scalar(row, out);
 #endif
     }
-
 };
 
 class Reader {
     std::ifstream file;
     bool verbose;
-public:
+
+  public:
     explicit Reader(const char *path, bool show) : file(path, std::ios::binary), verbose(show) {
         check(bool(file), "cannot open weights");
     }
     uint32_t word() {
         uint32_t x;
-        check(bool(file.read(reinterpret_cast<char*>(&x), 4)), "incomplete header");
+        check(bool(file.read(reinterpret_cast<char *>(&x), 4)), "incomplete header");
         return x;
     }
     Matrix matrix(int rows, int cols, bool allow_quant = true) {
@@ -105,12 +112,17 @@ public:
         Matrix m{rows, cols, bits, {}, {}};
         size_t expected = size_t(rows) * (bits == 32 ? cols * 4 : m.stride());
         check(bytes == expected, "tensor size mismatch");
-        if (bits == 32) m.fp.resize(bytes/4);
-        else m.codes.resize(bytes);
-        auto data = bits == 32 ? reinterpret_cast<uint8_t*>(m.fp.data()) : m.codes.data();
-        check(bool(file.read(reinterpret_cast<char*>(data), bytes)), "truncated tensor");
+        if (bits == 32) {
+            m.fp.resize(bytes / 4);
+        } else {
+            m.codes.resize(bytes);
+        }
+        auto data = bits == 32 ? reinterpret_cast<uint8_t *>(m.fp.data()) : m.codes.data();
+        check(bool(file.read(reinterpret_cast<char *>(data), bytes)), "truncated tensor");
         check(crc32(0, data, bytes) == crc, "tensor checksum mismatch");
-        if (verbose) std::cout << rows << " x " << cols << "  " << bits << " bits  crc " << crc << '\n';
+        if (verbose) {
+            std::cout << rows << " x " << cols << "  " << bits << " bits  crc " << crc << '\n';
+        }
         return m;
     }
     Vec vec(int n) { return matrix(1, n, false).fp; }
@@ -133,8 +145,9 @@ struct Layer {
     Affine qkv, proj;
     Norm ln2;
     Affine up, down;
-    Layer(Reader &r, int d) : ln1(r,d), qkv(r,d,3*d), proj(r,d,d), ln2(r,d),
-                             up(r,d,4*d), down(r,4*d,d) {}
+    Layer(Reader &r, int d)
+        : ln1(r, d), qkv(r, d, 3 * d), proj(r, d, d), ln2(r, d), up(r, d, 4 * d),
+          down(r, 4 * d, d) {}
 };
 
 struct Model {
@@ -149,7 +162,9 @@ struct Model {
     }
     static std::vector<Layer> load(Reader &r, int d, int count) {
         std::vector<Layer> result;
-        for (int i = 0; i < count; ++i) result.emplace_back(r, d);
+        for (int i = 0; i < count; ++i) {
+            result.emplace_back(r, d);
+        }
         return result;
     }
     static int limit(int v, int max) {
@@ -157,10 +172,9 @@ struct Model {
         return v;
     }
     explicit Model(Reader &r)
-        : d(limit(width(r),768)), heads(limit(r.word(),12)), layers(limit(r.word(),12)),
-          vocab(limit(r.word(),50257)), context(limit(r.word(),1024)),
-          token(r.matrix(vocab,d)), pos(r.matrix(context,d,false)),
-          blocks(load(r,d,layers)), final_norm(r,d) {
+        : d(limit(width(r), 768)), heads(limit(r.word(), 12)), layers(limit(r.word(), 12)),
+          vocab(limit(r.word(), 50257)), context(limit(r.word(), 1024)), token(r.matrix(vocab, d)),
+          pos(r.matrix(context, d, false)), blocks(load(r, d, layers)), final_norm(r, d) {
         check(d % 32 == 0 && d % heads == 0, "incompatible width");
         r.finish();
     }

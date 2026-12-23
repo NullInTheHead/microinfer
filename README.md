@@ -53,6 +53,25 @@ The full model matched all 400 greedy tokens from PyTorch over eight prompts. Th
 - [WikiText-2 sample](results/ppl.jsonl)
 - [Timing trials](results/bench.jsonl)
 
+## Development checks
+
+Python tools use Ruff at a 100-column limit. The same checks run on pushes and pull requests. C++ builds use `-Wall -Wextra -Wpedantic`, with warnings promoted to errors in CI.
+
+```sh
+python -m pip install -r requirements-dev.txt
+ruff check .
+ruff format --check .
+clang-format --dry-run --Werror src/*.h src/*.cpp tests/*.cpp tools/*.cpp compare/*.cpp
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DWARNINGS_AS_ERRORS=ON
+cmake --build build
+ctest --test-dir build --output-on-failure
+python tests/export_test.py
+python tools/verify.py --tiny --strict
+python tests/check_report.py
+```
+
+The report check expects the measurements recorded alongside the report. Rerunning timings in place changes the source values. Use a separate checkout for new benchmark runs or update the corresponding report tables.
+
 ## Engine interface
 
 Each line on stdin contains a new prompt as space-separated token IDs. The context resets between lines. GPT-2 has a 1,024-token context. The CLI rejects out-of-range IDs and sequences that would overflow the cache.
@@ -63,6 +82,7 @@ Each line on stdin contains a new prompt as space-separated token IDs. The conte
 | `generate N` | N greedy token IDs |
 | `trace` | Binary float32 embedding states, all block states and final-position logits |
 | `ppl` | Summed next-token negative log likelihood and target count |
+| `profile N` | Per-stage milliseconds averaged over N−1 cached decode steps |
 | `bench N` | Load ms, prompt ms, mean decode ms for the remaining N−1 tokens |
 
 Environment options are `THREADS=1..32`, `TILE=1..1024` and `CACHE=0` for full-prefix recomputation. Compile with `-DSCALAR=ON` to disable explicit NEON or `-DSANITIZE=ON` for address and undefined behavior checks.
