@@ -66,6 +66,21 @@ A prompt tile of 32 gave a median 344.86 ms for prefill versus 571.51 ms at tile
 
 ## 5. Scope and follow-up
 
-The remaining comparisons are an aligned llama.cpp run, measured bandwidth and compute ceilings, longer contexts and thread sweeps on an idle laptop, full test-split quality, and isolating the effect of quantizing the tied embedding. All underlying [timing rows](results/bench.jsonl) and [quality measurements](results/ppl.jsonl) are included.
+The remaining comparisons are expanded llama.cpp trials, longer contexts and thread sweeps on an idle laptop, full test-split quality, and isolating the effect of quantizing the tied embedding. All underlying [timing rows](results/bench.jsonl) and [quality measurements](results/ppl.jsonl) are included.
 
 To enforce the strict 0.001 criterion on the saved results, run `python tools/verify.py --audit results/parity.json --strict`. It exits nonzero for the current GPT-2 run. The same flag enforces this target on fresh traces. The tiny fixture passes and CI enforces it.
+
+## 6. A matched llama.cpp run
+
+The [comparison driver](compare/llama_driver.cpp) uses the CPU API from [llama.cpp b5001](https://github.com/ggml-org/llama.cpp/tree/4663bd353c61c1136cd8a97b9908755e4ab30cec). The engine under test is MicroInfer 1e9fca1. The GGUF exporter repackages the same FP32 and Q8_0-compatible bytes as the MINF files, including identical scale values and codes. Both engines run two threads with a 1,024-position FP32 cache, CPU only, no external BLAS. Both receive the five GPT-2 token IDs for “The capital of France is” and return 17 greedy tokens. One warm-up precedes five measured trials. The first token comes from prompt evaluation and the next 16 are timed as decode.
+
+| Engine | Precision | Median prefill ms | Median decode ms/token |
+|---|---|---:|---:|
+| MicroInfer | FP32 | 67.20 | 32.80 |
+| llama.cpp | FP32 | 64.28 | 33.67 |
+| MicroInfer | INT8 | 118.93 | 99.87 |
+| llama.cpp | Q8_0 | 26.21 | 11.21 |
+
+The FP32 continuations agree exactly. The timing difference is small relative to the noise on this shared laptop. The INT8 gap is substantial. MicroInfer converts rows back to FP32 and uses FP32 activations. The [ggml CPU type table](https://github.com/ggml-org/llama.cpp/blob/4663bd353c61c1136cd8a97b9908755e4ab30cec/ggml/src/ggml-cpu/ggml-cpu.c#L300-L303) registers Q8_0 dot products with quantized activations. Input rounding is one plausible reason for the different greedy choices beginning at token four. This means the two runs use the same prompt, lengths and weights but differ in later token IDs. The [trial data](results/llama.jsonl) retains both sequences. A longer context sweep and teacher-forced comparison remain open.
+
+To reproduce, install `python -m pip install -r compare/requirements.txt` after the main requirements and run `compare/run.sh` from the project root with the FP32 and INT8 model exports present. The script clones a pinned llama.cpp tag, builds the static CPU library, writes two GGUF files and executes the paired harness. Allow an additional 1 GB of scratch space.
