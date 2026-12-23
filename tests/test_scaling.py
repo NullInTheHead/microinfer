@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, "tools")
 import scaling
+from scaling_report import measured
 
 
 def fake_run(case, timeout):
@@ -55,6 +56,13 @@ class TestScaling(unittest.TestCase):
                 self.assertEqual(run.call_count, 1)
                 self.assertEqual(run.call_args.args[0], second)
 
+    def test_report_rejects_missing_or_duplicate_cases(self):
+        lines = [json.dumps(dict(fake_run(c, 5), machine="arm64")) for c in scaling.plan()]
+        self.assertEqual(len(measured("\n".join(lines))), 19)
+        for incomplete in [lines[:-1], [*lines[:-1], lines[0]], lines[::-1]]:
+            with self.assertRaises(ValueError):
+                measured("\n".join(incomplete))
+
     def test_bad_checkpoint_rejected(self):
         case = scaling.plan()[0]
         path = self.folder / f"{case.name}.json"
@@ -67,6 +75,17 @@ class TestScaling(unittest.TestCase):
     def test_deadline_prevents_start(self):
         with self.assertRaises(TimeoutError):
             scaling.execute(self.folder, self.lock, time.time())
+
+    def test_busy_resource_does_not_launch_a_model(self):
+        with (
+            self.lock.open("a") as handle,
+            patch.object(scaling, "run") as run,
+            patch("time.sleep", side_effect=KeyboardInterrupt),
+        ):
+            fcntl.flock(handle, fcntl.LOCK_EX)
+            with self.assertRaises(KeyboardInterrupt):
+                self.execute()
+            run.assert_not_called()
 
     def test_second_worker_rejected(self):
         with (self.folder / "worker.lock").open("a") as handle:

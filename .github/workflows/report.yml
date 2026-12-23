@@ -12,3 +12,4 @@ jobs:
           python-version: '3.11'
       - run: python tests/check_report.py
       - run: python tests/check_int4.py
+      - run: python tests/test_scaling.py
