@@ -28,7 +28,7 @@ jobs:
           python-version: "3.11"
       - name: Compile with warnings as errors and sanitizers
         run: |
-          cmake -S . -B build -DSANITIZE=ON -DWARNINGS_AS_ERRORS=ON -DCMAKE_BUILD_TYPE=Debug
+          cmake -S . -B build -DSANITIZE=ON -DBUILD_PARITY=ON -DWARNINGS_AS_ERRORS=ON -DCMAKE_BUILD_TYPE=Debug
           cmake --build build
       - run: ctest --test-dir build --output-on-failure
       - run: python tests/test_cli.py
@@ -37,3 +37,7 @@ jobs:
       - run: python tests/export_test.py
       - run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: python tools/verify.py --tiny --strict
+      - name: Verify ordered FP32 reductions
+        run: |
+          ENGINE=build/parity_fp32 python tests/test_cli.py
+          ENGINE=build/parity_fp32 python tools/verify.py --tiny --strict

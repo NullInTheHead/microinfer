@@ -33,3 +33,18 @@ add_test(NAME kernels COMMAND kernel_test ${CMAKE_SOURCE_DIR}/tests/tiny.minf)
 add_executable(ceilings tools/ceilings.cpp)
 target_include_directories(ceilings PRIVATE src)
 target_link_libraries(ceilings PRIVATE Threads::Threads ZLIB::ZLIB)
+
+# Keep numerical diagnostics separate from the measured inference binary.
+option(BUILD_PARITY "Build the ordered FP32 comparison executable" OFF)
+if(BUILD_PARITY)
+  add_executable(parity_fp32 src/main.cpp)
+  target_link_libraries(parity_fp32 PRIVATE ZLIB::ZLIB Threads::Threads)
+  target_compile_definitions(parity_fp32 PRIVATE ORDERED_FP32)
+  target_compile_options(parity_fp32 PRIVATE -ffp-contract=off)
+
+  add_executable(ordered_test tests/ordered.cpp)
+  target_include_directories(ordered_test PRIVATE src)
+  target_link_libraries(ordered_test PRIVATE ZLIB::ZLIB Threads::Threads)
+  target_compile_options(ordered_test PRIVATE -ffp-contract=off)
+  add_test(NAME ordered COMMAND ordered_test ${CMAKE_SOURCE_DIR}/tests/tiny.minf)
+endif()

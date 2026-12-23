@@ -1,6 +1,9 @@
 #pragma once
 #include "kernels.h"
 #include "profile.h"
+#ifdef ORDERED_FP32
+#include "ordered.h"
+#endif
 
 struct KV {
     Vec keys, values;
@@ -43,7 +46,20 @@ class Engine {
         });
         return out;
     }
-    Vec linear(const Vec &x, const Affine &a) { return project(x, a.weight, a.bias, pool, tile); }
+    Vec linear(const Vec &x, const Affine &a) {
+#ifdef ORDERED_FP32
+        return ordered::linear(x, a, pool);
+#else
+        return project(x, a.weight, a.bias, pool, tile);
+#endif
+    }
+    static void layer_norm(Vec &x, const Norm &norm) {
+#ifdef ORDERED_FP32
+        ordered::normalize(x, norm);
+#else
+        normalize(x, norm);
+#endif
+    }
 
   public:
     Engine(const Model &model, int threads, int block) : m(model), pool(threads), tile(block) {
@@ -83,7 +99,7 @@ class Engine {
             auto &b = m.blocks[i];
             Vec z = x;
             mark(Profile::Other);
-            normalize(z, b.ln1);
+            layer_norm(z, b.ln1);
             mark(Profile::LayerNorm);
             z = linear(attend(linear(z, b.qkv), cache[i], t), b.proj);
             for (size_t j = 0; j < x.size(); ++j) {
@@ -92,7 +108,7 @@ class Engine {
             mark(Profile::Attention);
             z = x;
             mark(Profile::Other);
-            normalize(z, b.ln2);
+            layer_norm(z, b.ln2);
             mark(Profile::LayerNorm);
             z = linear(z, b.up);
             gelu(z);
@@ -108,7 +124,7 @@ class Engine {
             x = Vec(x.end() - d, x.end());
         }
         mark(Profile::Other);
-        normalize(x, m.final_norm);
+        layer_norm(x, m.final_norm);
         mark(Profile::LayerNorm);
         Vec logits = project(x, m.token, {}, pool, tile);
         mark(Profile::Vocabulary);
