@@ -40,6 +40,7 @@ A sample greedy continuation from the FP32 model was “the capital of the Frenc
 
 ```sh
 python tests/export_test.py
+python tests/test_cli.py
 python tools/verify.py --tiny
 THREADS=3 python tools/verify.py --output results/parity.json
 THREADS=3 python tools/ppl.py --windows 1 > results/ppl.jsonl
@@ -66,6 +67,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DWARNINGS_AS_ERRORS=ON
 cmake --build build
 ctest --test-dir build --output-on-failure
 python tests/export_test.py
+python tests/test_cli.py
 python tools/verify.py --tiny --strict
 python tests/check_report.py
 ```
