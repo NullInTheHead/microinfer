@@ -1,5 +1,7 @@
 # MicroInfer
 
+[Three-minute captioned walkthrough](demo.mp4) · [Technical report](REPORT.md)
+
 A C++17 CPU inference engine for GPT-2 small. The engine implements the transformer directly, including causal attention, a bounded KV cache, tied embeddings, blocked linear projections and a persistent thread pool. AArch64 builds use explicit NEON dot products. Python handles model export, text tokenization and independent PyTorch checks.
 
 **Does compressing a model make decoding faster?** On this M3, the first implementation made the file substantially smaller, but decoding got slower. The quantized kernels expand a row into FP32 scratch space before computing a dot product. That extra work matters when every token must read almost every row.
