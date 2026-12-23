@@ -3,3 +3,4 @@ torch>=2.5,<3
 safetensors>=0.5,<1
 tokenizers>=0.21,<1
 matplotlib>=3.9,<4
+pyarrow>=17

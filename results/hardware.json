@@ -1,0 +1,10 @@
+{
+  "os": "Darwin",
+  "machine": "arm64",
+  "cpus": 8,
+  "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+  "machdep.cpu.brand_string": "Apple M3",
+  "hw.memsize": "8589934592",
+  "hw.l1dcachesize": "65536",
+  "hw.l2cachesize": "4194304"
+}
