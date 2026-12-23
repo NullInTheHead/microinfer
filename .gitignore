@@ -1,0 +1,8 @@
+/models/
+/.deps/
+/.venv/
+/build*/
+/scratch/
+__pycache__/
+.DS_Store
+*.pyc
