@@ -1,0 +1,36 @@
+import sys
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import numpy as np
+
+sys.path.insert(0, 'tools')
+from export import export, pack
+
+with TemporaryDirectory() as tmp:
+    f = Path(tmp)/'tiny.minf'
+    export(f, True, 32, 32)
+    assert f.read_bytes() == Path('tests/tiny.minf').read_bytes()
+    raw = bytearray(f.read_bytes())
+    raw[60] ^= 1
+    f.write_bytes(raw)
+    bad = subprocess.run(['build/microinfer', f, 'info'], capture_output=True)
+    assert bad.returncode and b'checksum' in bad.stderr
+    for bits in [4,8]:
+        export(f,True,bits,bits)
+        subprocess.run(['build/microinfer',f,'generate','5'],input=b'1 2', check=True)
+
+rng = np.random.default_rng(42)
+xs = rng.standard_normal((31,32)).astype('f4')
+xs[0] = 0
+for bits in [4,8]:
+    data = np.frombuffer(pack(xs,bits),dtype='u1').reshape(len(xs),-1)
+    scale = data[:,:2].copy().view('<f2').astype('f4')
+    if bits == 8:
+        codes = data[:,2:].view('i1')
+    else:
+        z = data[:,2:]
+        codes = np.stack([z & 15, z >> 4],axis=-1).reshape(xs.shape).astype('i1')
+        codes[codes>=8] -= 16
+    # Allow for the scale rounding down when stored as fp16.
+    assert np.all(np.abs(xs-codes*scale) <= scale*0.5 + np.abs(xs)*0.0005)
