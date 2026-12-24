@@ -158,6 +158,7 @@ bool is_qwen(const Json &config) {
     }
     const auto &sequence = pre.at("pretokenizers");
     require(norm.at("type") == "NFC" && pre.at("type") == "Sequence" && sequence.size() == 2 &&
+                sequence.at(0).at("type") == "Split" &&
                 sequence.at(0).at("pattern").at("Regex") == qwen_pattern &&
                 sequence.at(0).at("behavior") == "Isolated" &&
                 !sequence.at(0).value("invert", false) &&

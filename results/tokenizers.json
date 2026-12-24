@@ -1,0 +1,41 @@
+{
+  "reference": "0.23.3",
+  "test_sha256": "5f1bea067869d04849c0f975a2b29c4ff47d867f484f5010ea5e861eab246d91",
+  "gpt2": {
+    "tokenizer_sha256": "8414cab924d8b9b33013f0d221c5862f365ee9be39c5c2bfae8a5a9e970478a6",
+    "vocabulary": 50257,
+    "corpus": {
+      "records": 4358,
+      "tokens": 283287,
+      "inputs": "6294cc7b91415071bf5f67d4a922cfff6ba15af4a91e2c73f713e02ebdee4c23",
+      "ids": "165118e15694362bb161331e409dae9010a8446d13f11184c540270e982cf969",
+      "decoded": "6294cc7b91415071bf5f67d4a922cfff6ba15af4a91e2c73f713e02ebdee4c23"
+    },
+    "edges": {
+      "records": 1045,
+      "tokens": 69586,
+      "inputs": "e488167030fddc92a84423043192a651f98419c80261990033bf3e9defb021d1",
+      "ids": "0977076db5eb0fde1d9858e083be1c429656a6a1ad0961a17aad34426228b680",
+      "decoded": "e488167030fddc92a84423043192a651f98419c80261990033bf3e9defb021d1"
+    },
+    "split_files_match": true
+  },
+  "qwen": {
+    "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "vocabulary": 151665,
+    "corpus": {
+      "records": 4358,
+      "tokens": 298938,
+      "inputs": "6294cc7b91415071bf5f67d4a922cfff6ba15af4a91e2c73f713e02ebdee4c23",
+      "ids": "e03de2e2c1ffcce509e2ea3e7b2b3225f0bd4b3c2949cdfde064409e3597819a",
+      "decoded": "6294cc7b91415071bf5f67d4a922cfff6ba15af4a91e2c73f713e02ebdee4c23"
+    },
+    "edges": {
+      "records": 1045,
+      "tokens": 50406,
+      "inputs": "e488167030fddc92a84423043192a651f98419c80261990033bf3e9defb021d1",
+      "ids": "7f2baa3828f83a67654b7ba26fd0923a5346f1b3d5382e9ec37876f40cef07aa",
+      "decoded": "2b947feb30c39214a872f76fb1131a86212641d26e43314d88e53620b945a237"
+    }
+  }
+}

@@ -117,7 +117,7 @@ template <class Backend> int serve(std::istream &in, std::ostream &out, Backend 
                 oversized = true;
             }
         }
-        if (in.bad()) {
+        if (in.bad() || (in.fail() && !in.eof())) {
             return 1;
         }
         if (in.eof() && line.empty()) {
