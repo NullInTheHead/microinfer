@@ -61,3 +61,7 @@ if(SLEEF_ROOT)
   target_compile_options(parity_arm PRIVATE -ffp-contract=off)
   add_test(NAME arm_load COMMAND parity_arm ${CMAKE_SOURCE_DIR}/tests/tiny.minf info)
 endif()
+
+add_executable(stream_test tests/stream.cpp)
+target_include_directories(stream_test PRIVATE src)
+add_test(NAME stream COMMAND stream_test)
