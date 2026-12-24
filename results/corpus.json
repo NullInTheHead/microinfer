@@ -1542,6 +1542,150 @@
       "targets": 8184,
       "nll": 27953.11341102,
       "weight_sha256": "b7bb37a475f3f1dd467786fa4017e6f2bbd3d53e0d9992478baee3f94d337600"
+    },
+    {
+      "model": "torch",
+      "start": 256,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 28025.6083984375,
+      "weight_sha256": "248dfc3911869ec493c76e65bf2fcf7f615828b0254c12b473182f0f81d3a707"
+    },
+    {
+      "model": "32",
+      "start": 256,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 28025.87732255,
+      "weight_sha256": "2d44415313a59bc566f4497d83d1fe5901079a72f8622aff068bd749a243e7cf"
+    },
+    {
+      "model": "8",
+      "start": 256,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 28123.71879709,
+      "weight_sha256": "10b9c6d02e88552438ea873516e734f21d0fc19baec3775b1a04b0d66add803b"
+    },
+    {
+      "model": "4",
+      "start": 256,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 54396.75650534,
+      "weight_sha256": "a5dd240a1024993f3907044b9e205545200a6d9d1d828470e990a51a028f88b8"
+    },
+    {
+      "model": "fit4",
+      "start": 256,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 47755.79968741,
+      "weight_sha256": "bb2637dfb3cc8de68ca209de70cefffe21c555378a0c13158f61bfd45b10ea60"
+    },
+    {
+      "model": "attention8",
+      "start": 256,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 28220.08532796,
+      "weight_sha256": "b7bb37a475f3f1dd467786fa4017e6f2bbd3d53e0d9992478baee3f94d337600"
+    },
+    {
+      "model": "torch",
+      "start": 264,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 27060.323486328125,
+      "weight_sha256": "248dfc3911869ec493c76e65bf2fcf7f615828b0254c12b473182f0f81d3a707"
+    },
+    {
+      "model": "32",
+      "start": 264,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 27060.58981116,
+      "weight_sha256": "2d44415313a59bc566f4497d83d1fe5901079a72f8622aff068bd749a243e7cf"
+    },
+    {
+      "model": "8",
+      "start": 264,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 27124.36584966,
+      "weight_sha256": "10b9c6d02e88552438ea873516e734f21d0fc19baec3775b1a04b0d66add803b"
+    },
+    {
+      "model": "4",
+      "start": 264,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 53371.48478188,
+      "weight_sha256": "a5dd240a1024993f3907044b9e205545200a6d9d1d828470e990a51a028f88b8"
+    },
+    {
+      "model": "fit4",
+      "start": 264,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 47966.94711115,
+      "weight_sha256": "bb2637dfb3cc8de68ca209de70cefffe21c555378a0c13158f61bfd45b10ea60"
+    },
+    {
+      "model": "attention8",
+      "start": 264,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 27254.12059878,
+      "weight_sha256": "b7bb37a475f3f1dd467786fa4017e6f2bbd3d53e0d9992478baee3f94d337600"
+    },
+    {
+      "model": "torch",
+      "start": 272,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 28933.728515625,
+      "weight_sha256": "248dfc3911869ec493c76e65bf2fcf7f615828b0254c12b473182f0f81d3a707"
+    },
+    {
+      "model": "32",
+      "start": 272,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 28933.98017032,
+      "weight_sha256": "2d44415313a59bc566f4497d83d1fe5901079a72f8622aff068bd749a243e7cf"
+    },
+    {
+      "model": "8",
+      "start": 272,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 29012.17998778,
+      "weight_sha256": "10b9c6d02e88552438ea873516e734f21d0fc19baec3775b1a04b0d66add803b"
+    },
+    {
+      "model": "4",
+      "start": 272,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 54933.93697077,
+      "weight_sha256": "a5dd240a1024993f3907044b9e205545200a6d9d1d828470e990a51a028f88b8"
+    },
+    {
+      "model": "fit4",
+      "start": 272,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 49056.671771400004,
+      "weight_sha256": "bb2637dfb3cc8de68ca209de70cefffe21c555378a0c13158f61bfd45b10ea60"
+    },
+    {
+      "model": "attention8",
+      "start": 272,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 29113.97663507,
+      "weight_sha256": "b7bb37a475f3f1dd467786fa4017e6f2bbd3d53e0d9992478baee3f94d337600"
     }
   ]
 }
