@@ -1,10 +1,27 @@
 # MicroInfer
 
-[Three-minute captioned walkthrough](demo.mp4) · [Technical report](REPORT.md) · [CPU scaling](docs/scaling.md) · [INT4 recovery study](INT4.md)
+[Three-minute captioned walkthrough](demo.mp4) · [Technical report](REPORT.md) · [CPU scaling](docs/scaling.md) · [FP32 parity](docs/fp32-parity.md) · [INT4 recovery study](INT4.md)
 
 A C++17 CPU inference engine for GPT-2 small. The engine implements the transformer directly, including causal attention, a bounded KV cache, tied embeddings, blocked linear projections and a persistent thread pool. AArch64 builds use explicit NEON dot products. Python handles model export, text tokenization and independent PyTorch checks.
 
-**Does compressing a model make decoding faster?** On this M3, the first implementation made the file substantially smaller, but decoding got slower. The quantized kernels expand a row into FP32 scratch space before computing a dot product. That extra work matters when every token must read almost every row.
+## Which weights should I use?
+
+**INT8 is a practical starting point on the tested Apple M3.** Its checkpoint is about 73% smaller than FP32 and its perplexity is 0.97% higher. For a smaller checkpoint, the mixed model uses INT8 for attention and the tied embedding and fitted INT4 for MLP weights. The fully four-bit variants lose substantial prediction quality.
+
+**280 complete windows · 286,440 next-token targets per configuration**
+
+| Implementation | File size (MiB) | Perplexity |
+|---|---:|---:|
+| PyTorch FP32 | — | 29.9501 |
+| C++ FP32 | 474.70 | 29.9511 |
+| INT8 | 128.64 | 30.2415 |
+| Mixed attention8 | 101.64 | 30.6924 |
+| Fitted INT4 | 69.73 | 326.3244 |
+| Original INT4 | 69.73 | 758.3114 |
+
+Lower perplexity is better. These [WikiText-2 raw test results](docs/corpus.md) cover every complete, non-overlapping 1,024-token window. They exclude the final short fragment and predictions across window boundaries. The [INT4 study](INT4.md) also compares the selected mixed model on a separate slice that was excluded from policy selection.
+
+File size and latency answer different questions. [CPU measurements](docs/scaling.md) show that a smaller model can still decode more slowly because the kernels expand compressed rows before each dot product.
 
 ## Run a tiny model offline
 
@@ -36,6 +53,8 @@ THREADS=2 python tools/generate.py "The capital of France is" --tokens 12
 
 A sample greedy continuation from the FP32 model was “the capital of the French Republic, and the capital of the”. This is a base language model with no factuality or instruction tuning.
 
+To run the INT8 export, supply `--weights models/8.minf`. To try the mixed model, run `python tools/int4_study.py attention8 --count 1` to export it and score one window. Then supply `--weights models/attention8.minf` to the generator.
+
 ## Validate and measure
 
 ```sh
@@ -54,9 +73,8 @@ tools/quality.sh
 The full model matched all 400 greedy tokens from PyTorch over eight prompts. The largest last-position logit deviation was 0.000088. The strict hidden-state target of 0.001 was missed on seven prompts. [The report](REPORT.md) covers these differences, measurement limits and the INT4 quality regression.
 
 - [Raw parity results](results/parity.json)
-- [WikiText-2 sample](results/ppl.jsonl)
-- [Matched WikiText-2 windows](docs/corpus.md)
-- [Four-window quality check](results/quality.jsonl)
+- [All complete WikiText-2 windows](docs/corpus.md)
+- [One-window smoke test](results/ppl.jsonl) and [four-window regression check](results/quality.jsonl)
 - [Timing trials](results/bench.jsonl)
 - [Stage profile](results/profile.json)
 - [Matched llama.cpp comparison](REPORT.md#6-a-matched-llamacpp-run)
@@ -79,6 +97,7 @@ python tests/test_cli.py
 python tools/verify.py --tiny --strict
 python tests/check_report.py
 python tests/check_quality.py
+python tests/check_headlines.py
 ```
 
 The report check expects the measurements recorded alongside the report. Rerunning timings in place changes the source values. Use a separate checkout for new benchmark runs or update the corresponding report tables.

@@ -1,9 +1,21 @@
 # INT4 recovery experiment
 
-The original INT4 export scored 682.1969 perplexity over 4,092 WikiText-2 targets.
-The FP32 run scored 28.2157 on the same inputs. Lower is better. This follow-up
-keeps the original files, engine and context boundaries fixed. The first four test
-windows have already informed development, so they are an exploratory comparison.
+**The best mixed model trades 2.48% higher perplexity for a 78.6% smaller checkpoint** compared with C++ FP32 across [all complete WikiText-2 test windows](docs/corpus.md). The original and fitted pure INT4 variants remain unsuitable for general text generation on this checkpoint.
+
+**280 complete windows · 286,440 next-token targets per configuration**
+
+| Implementation | File size (MiB) | Perplexity |
+|---|---:|---:|
+| PyTorch FP32 | — | 29.9501 |
+| C++ FP32 | 474.70 | 29.9511 |
+| INT8 | 128.64 | 30.2415 |
+| Mixed attention8 | 101.64 | 30.6924 |
+| Fitted INT4 | 69.73 | 326.3244 |
+| Original INT4 | 69.73 | 758.3114 |
+
+## How the mixed model was chosen
+
+The first four windows informed policy selection. The next eight confirmed the choice on previously unused text. The complete-window table above includes both slices. The disjoint confirmation below is the cleaner test of selection.
 
 Each 32-weight block uses a half-precision scale. The baseline maps its largest
 absolute weight to 7. The fitted version compares that choice with scales that can

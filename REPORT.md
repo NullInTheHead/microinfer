@@ -2,6 +2,23 @@
 
 MicroInfer asks how weight precision, cache reuse and CPU parallelism change the cost of generating a token. This first run measures GPT-2 small on an 8 GB Apple M3. All timings below are exploratory. Other jobs were active on the laptop.
 
+## Current quality results
+
+**280 complete windows · 286,440 next-token targets per configuration**
+
+| Implementation | File size (MiB) | Perplexity |
+|---|---:|---:|
+| PyTorch FP32 | — | 29.9501 |
+| C++ FP32 | 474.70 | 29.9511 |
+| INT8 | 128.64 | 30.2415 |
+| Mixed attention8 | 101.64 | 30.6924 |
+| Fitted INT4 | 69.73 | 326.3244 |
+| Original INT4 | 69.73 | 758.3114 |
+
+The [complete-window study](docs/corpus.md) measures six configurations on the same WikiText-2 raw test stream. Lower perplexity indicates better next-token prediction. INT8 reduces checkpoint size from 474.70 to 128.64 MiB with a 0.97% perplexity increase. Mixed attention8 retains INT8 attention and token weights with fitted INT4 MLPs. The [disjoint confirmation](INT4.md) explains how this configuration was selected.
+
+Sections 3 and 10 preserve the original one-window smoke test and four-window regression test. Use the table above for corpus comparisons. The [newer CPU scaling measurements](docs/scaling.md) include the vectorized conversion path described in section 8.
+
 ## 1. From token IDs to logits
 
 The model has 12 blocks, 12 attention heads of width 64, a vocabulary of 50,257 and a hidden width of 768. For a five-token prompt the input is a 5 × 768 matrix. Each row adds a learned position vector to a token vector. Each block applies two residual updates.
@@ -30,7 +47,7 @@ Seven of eight prompts exceeded the stricter 0.001 intermediate-state target. I 
 
 The release tests and scalar build with undefined-behavior checks passed locally. The local AppleClang 15 AddressSanitizer runtime failed during allocator initialization before either test ran. Linux CI runs both sanitizer checks on the tiny model. Full-model sanitizer coverage is pending.
 
-## 3. Precision and prediction quality
+## 3. Initial one-window smoke test
 
 The first 1,024 GPT-2 tokens from the WikiText-2 raw test split form one context. Rows are joined by two newlines. Each position except the first is scored from its left context. The value below is exp(total negative log likelihood / 1,023). A larger run can use `python tools/ppl.py --windows 0` to score all complete, nonoverlapping windows with stride 1,024. The final incomplete window is discarded.
 
@@ -66,7 +83,7 @@ A prompt tile of 32 gave a median 344.86 ms for prefill versus 571.51 ms at tile
 
 ## 5. Scope and follow-up
 
-The remaining comparisons are expanded llama.cpp trials, longer contexts and thread sweeps on an idle laptop, full test-split quality, and isolating the effect of quantizing the tied embedding. All underlying [timing rows](results/bench.jsonl) and [quality measurements](results/ppl.jsonl) are included.
+Further work could extend the llama.cpp comparison and repeat the [context and thread sweeps](docs/scaling.md) on an idle laptop. The [precision study](INT4.md) changes the shared token embedding and output projection together. All underlying [timing rows](results/bench.jsonl) and [quality measurements](results/ppl.jsonl) are included.
 
 To enforce the strict 0.001 criterion on the saved results, run `python tools/verify.py --audit results/parity.json --strict`. It exits nonzero for the current GPT-2 run. The same flag enforces this target on fresh traces. The tiny fixture passes and CI enforces it.
 
@@ -134,7 +151,7 @@ The `profile` subcommand collects per-stage wall time during cached decode with 
 
 In the trial with median total latency (50.03 ms/token), the MLP accounted for 48.82%, attention including its projections for 29.93%, and the vocabulary projection for 20.79%. Layer normalization took 0.28%. The remaining 0.18% includes embedding lookup and temporary copies. The [complete profile](results/profile.json) measures a separate instrumented run on a shared machine. Its wall time includes scheduling stalls and timing overhead. The fractions support prioritizing matrix projection performance over optimizing normalization.
 
-## 10. Does the quality result hold on a longer sample?
+## 10. Four-window regression check
 
 The [four-window run](results/quality.jsonl) extends the original sample to the first four contiguous, nonoverlapping contexts from the same WikiText-2 raw test stream. Each window has 1,024 tokens. The cache resets between windows, yielding 4,092 targets. The program sums negative log likelihood across all targets before exponentiation.
 

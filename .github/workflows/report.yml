@@ -20,3 +20,4 @@ jobs:
           if [ -f results/corpus.json ] || [ -f docs/corpus.md ]; then
             python tools/corpus_report.py --check
           fi
+      - run: python tests/check_headlines.py
