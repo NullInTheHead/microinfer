@@ -1,6 +1,6 @@
 # INT4 recovery experiment
 
-**The best mixed model trades 2.48% higher perplexity for a 78.6% smaller checkpoint** compared with C++ FP32 across [all complete WikiText-2 test windows](docs/corpus.md). The original and fitted pure INT4 variants remain unsuitable for general text generation on this checkpoint.
+**The best mixed model trades 2.48% higher perplexity for a 78.6% smaller checkpoint** compared with C++ FP32 across [all complete WikiText-2 test windows](docs/corpus.md). The original and fitted pure INT4 variants both performed poorly. A separate [centering experiment](#centering-the-tied-embedding) substantially improved the four-bit export on two shorter slices.
 
 **280 complete windows · 286,440 next-token targets per configuration**
 
@@ -79,3 +79,60 @@ embedding and output weights to INT8 helped more than fitting scales alone.
 The experiment cannot separate input embedding error from output projection error
 because the two matrices share weights. These results cover one model and a small
 sample of one corpus. See [the recorded measurements](results/int4-study.jsonl).
+
+
+## Centering the tied embedding
+
+A single vector accounts for part of the range of the vocabulary weights. Every
+input adds a token embedding and a position embedding. Let μ be the mean token
+embedding across the vocabulary. Replacing the two tables with `tokens − μ`
+and `positions + μ` preserves their sum before quantization. For hidden vector
+`h`, every output logit shifts by the same `−h·μ`. Softmax cancels that shift.
+The [export tests](tests/export_test.py) check both properties before rounding.
+
+We can therefore remove the shared vector before fitting each INT4 block and
+store it implicitly in the existing FP32 position embeddings. This keeps every
+projection and the tied token table at four bits with the same scale format.
+Both checkpoints are exactly 73,119,676 bytes (69.73 MiB). The engine needs no
+new instructions to read the centered model.
+
+| Windows | Fitted INT4 | Centered INT4 |
+|---|---:|---:|
+| 1–4 | 316.0356 | 31.4383 |
+| 5–12 | 345.7064 | 36.6670 |
+
+This is a follow-up ablation on previously evaluated WikiText-2 text.
+The second slice shares no windows with the first. On that second slice
+the centered export still had 12.40% higher perplexity than FP32 (32.6221).
+The two scores cover 12 windows and cannot be compared directly with the
+280-window averages above. See the [pilot measurements](results/centered-pilot.json).
+
+```sh
+python tools/int4_study.py fit4-centered --offset 0 --count 4
+python tools/int4_study.py fit4-centered --offset 4 --count 8
+python tools/generate.py "The capital of France is" --weights models/fit4-centered.minf
+```
+
+### Independent full-corpus follow-up
+
+Run from the repository root after building the default engine and fetching GPT-2.
+The worker recomputes every window, including the pilot. Its atomic checkpoint
+records the token, executable and weight hashes and each completed loss.
+Repeat the second command to resume. It adds at most 280 new windows and
+stops scoring when the time budget expires. Use `--count 0` to inspect progress.
+A fresh executable or changed weights require a separate `--state` path.
+
+```sh
+python tools/int4_study.py fit4-centered --export-only
+python tools/centered_eval.py --count 280 --seconds 7200
+```
+
+The worker uses two threads and tile size 64. On macOS, `--mac-power` pauses
+between windows on battery or below 6 GiB free. An optional `--lock PATH` shares
+a POSIX lock with other local jobs. Create `scratch/centered/STOP` to halt after
+the current window and remove it to resume.
+
+For the original executable and pilot weights, `python tools/centered_report.py
+--render scratch/centered/results.json` verifies all 280 losses and the two
+pilot scores before writing `docs/centered.md` and `results/centered.json`.
+The original six-policy study remains separate.

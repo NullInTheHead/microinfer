@@ -22,3 +22,5 @@ jobs:
           fi
       - run: python tests/check_headlines.py
       - run: python tests/check_parity.py
+      - run: python tests/test_centered.py
+      - run: python tools/centered_report.py

@@ -60,8 +60,20 @@ def pack(x, bits, *, fit_int4=False):
     return np.concatenate([scales.view("u1").reshape(-1, 2), q], axis=1).tobytes()
 
 
-def export(path, small, bits, embed, *, fit_int4=False, protect=()):
+def center_embeddings(tokens, positions):
+    """Remove the shared vocabulary vector, preserving the sum at every position.
+
+    With tied output weights the unquantized logits shift by one constant per
+    position. Softmax cancels that shift. Quantization can change this relation.
+    """
+    mean = tokens.mean(axis=0, dtype=np.float64).astype(tokens.dtype)
+    return tokens - mean, positions + mean
+
+
+def export(path, small, bits, embed, *, fit_int4=False, protect=(), center=False):
     w, heads, layers = weights(small)
+    if center:
+        w["wte.weight"], w["wpe.weight"] = center_embeddings(w["wte.weight"], w["wpe.weight"])
     vocab, width = w["wte.weight"].shape
     context = len(w["wpe.weight"])
     with open(path, "wb") as f:

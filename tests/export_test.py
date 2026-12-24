@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 sys.path.insert(0, "tools")
-from export import export, pack
+from export import center_embeddings, export, pack, tiny
 
 with TemporaryDirectory() as tmp:
     f = Path(tmp) / "tiny.minf"
@@ -53,3 +53,18 @@ with TemporaryDirectory() as tmp:
     mixed = Path(tmp) / "mixed.minf"
     export(mixed, True, 4, 8, fit_int4=True, protect=("attn.c_attn",))
     subprocess.run(["build/microinfer", mixed, "generate", "5"], input=b"1 2", check=True)
+
+# Centering should preserve transformer inputs and softmax before compression.
+weights = tiny()
+tokens, positions = weights["wte.weight"], weights["wpe.weight"]
+centered, shifted = center_embeddings(tokens, positions)
+np.testing.assert_allclose(centered.mean(axis=0), 0, atol=1e-7)
+np.testing.assert_allclose(centered[:, None] + shifted, tokens[:, None] + positions, atol=1e-7)
+hidden = rng.standard_normal((16, tokens.shape[1])).astype("f4")
+
+
+def log_probs(x):
+    return x - np.logaddexp.reduce(x, axis=1, keepdims=True)
+
+
+np.testing.assert_allclose(log_probs(hidden @ centered.T), log_probs(hidden @ tokens.T), atol=3e-6)

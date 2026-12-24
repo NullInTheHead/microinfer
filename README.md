@@ -6,7 +6,7 @@ A C++17 CPU inference engine for GPT-2 small. The engine implements the transfor
 
 ## Which weights should I use?
 
-**INT8 is a practical starting point on the tested Apple M3.** Its checkpoint is about 73% smaller than FP32 and its perplexity is 0.97% higher. For a smaller checkpoint, the mixed model uses INT8 for attention and the tied embedding and fitted INT4 for MLP weights. The fully four-bit variants lose substantial prediction quality.
+**INT8 is a practical starting point on the tested Apple M3.** Its checkpoint is about 73% smaller than FP32 and its perplexity is 0.97% higher. For a smaller checkpoint, the mixed model uses INT8 for attention and the tied embedding and fitted INT4 for MLP weights. The original and fitted four-bit exports lose substantial prediction quality. [Centering the tied embedding](INT4.md#centering-the-tied-embedding) reduced fitted INT4 perplexity from 345.71 to 36.67 on an eight-window follow-up, at the same 69.73 MiB size.
 
 **280 complete windows · 286,440 next-token targets per configuration**
 
@@ -53,7 +53,7 @@ THREADS=2 python tools/generate.py "The capital of France is" --tokens 12
 
 A sample greedy continuation from the FP32 model was “the capital of the French Republic, and the capital of the”. This is a base language model with no factuality or instruction tuning.
 
-To run the INT8 export, supply `--weights models/8.minf`. To try the mixed model, run `python tools/int4_study.py attention8 --count 1` to export it and score one window. Then supply `--weights models/attention8.minf` to the generator.
+To run the INT8 export, supply `--weights models/8.minf`. To try the mixed model, run `python tools/int4_study.py attention8 --export-only`. Then supply `--weights models/attention8.minf` to the generator.
 
 ## Validate and measure
 

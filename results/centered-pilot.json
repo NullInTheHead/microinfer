@@ -1,0 +1,21 @@
+{
+  "weight_sha256": "53dacd81746057d561a8f5dd82c98d91e9ea327fee04f6263ddab6f4cec3c96b",
+  "measurements": [
+    {
+      "policy": "fit4-centered",
+      "offset": 0,
+      "windows": 4,
+      "targets": 4092,
+      "bytes": 73119676,
+      "perplexity": 31.438331883956792
+    },
+    {
+      "policy": "fit4-centered",
+      "offset": 4,
+      "windows": 8,
+      "targets": 8184,
+      "bytes": 73119676,
+      "perplexity": 36.66699155974887
+    }
+  ]
+}
