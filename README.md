@@ -1,6 +1,6 @@
 # MicroInfer
 
-[Captioned walkthrough · 2 min 36 s](demo.mp4) · [Technical report](REPORT.md) · [CPU scaling](docs/scaling.md) · [FP32 parity](docs/fp32-parity.md) · [INT4 recovery study](INT4.md)
+[Captioned walkthrough · 2 min 36 s](demo.mp4) · [Nine-page PDF](docs/technical-report.pdf) · [Detailed report](REPORT.md) · [CPU scaling](docs/scaling.md) · [FP32 parity](docs/fp32-parity.md) · [INT4 recovery study](INT4.md)
 
 A C++17 CPU inference engine for GPT-2 small. The engine implements the transformer directly, including causal attention, a bounded KV cache, tied embeddings, blocked linear projections and a persistent thread pool. AArch64 builds use explicit NEON dot products. Python handles model export, text tokenization and independent PyTorch checks.
 

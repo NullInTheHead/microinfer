@@ -59,5 +59,17 @@ axes[1, 0].set_title("Parallelism  /  ms per token")
 tiles = [1, 8, 16, 32, 64]
 series(axes[1, 1], list(map(str, tiles)), [(32, 2, True, n, 32) for n in tiles], navy, "prefill_ms")
 axes[1, 1].set_title("Prompt tile size  /  prefill ms")
+hardware = json.loads((out / "hardware.json").read_text())
+l1_kib = int(hardware["hw.l1dcachesize"]) // 1024
+l2_kib = int(hardware["hw.l2cachesize"]) // 1024
+# One input row contains 768 single-precision activations. No tile can
+# contain more than the 32 positions present in this prompt.
+panel_kib = [min(tile, 32) * 768 * 4 // 1024 for tile in tiles]
+labels = [f"{tile}\n{size} KiB" for tile, size in zip(tiles, panel_kib)]
+axes[1, 1].set_xticks(range(len(tiles)), labels)
+axes[1, 1].set_xlabel(
+    f"Input panel only   •   L1D {l1_kib} KiB   •   L2 {l2_kib / 1024:g} MiB",
+    color=navy,
+)
 fig.suptitle("GPT-2 small on Apple M3    •    Median and interquartile range", fontsize=15)
 fig.savefig(out / "cpu.png", dpi=160)

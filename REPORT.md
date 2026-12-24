@@ -48,7 +48,25 @@ In the default engine, seven of eight prompts exceeded the stricter 0.001 interm
 
 The [optional Arm build](docs/fp32-parity.md) passed the same 0.001 test on all eight prompts with a worst hidden-state error of 0.000671. All 400 generated tokens still agreed. The worst logit difference rose to 0.000229. The speed and perplexity results here continue to use the default engine.
 
-The release tests and scalar build with undefined-behavior checks passed locally. The local AppleClang 15 AddressSanitizer runtime failed during allocator initialization before either test ran. Linux CI runs both sanitizer checks on the tiny model. Full-model sanitizer coverage is pending.
+The release tests and scalar build with undefined-behavior checks passed locally. The local AppleClang 15 AddressSanitizer runtime failed during allocator initialization before either test ran. Linux CI runs both sanitizer checks on the tiny model. A separate full-checkpoint smoke test on [501d110](https://github.com/NullInTheHead/microinfer/commit/501d110) passed with UndefinedBehaviorSanitizer on macOS. With the same prompt, each of four exports produced ten matching token IDs in the checked and standard builds. This single-prompt comparison covers generation only. AddressSanitizer coverage on the full checkpoints remains open.
+
+To repeat after building the standard engine and exporting the four checkpoints, run this in Bash from the repository root.
+
+```bash
+set -eu
+cmake -S . -B build-ubsan -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+  -DCMAKE_CXX_FLAGS="-fsanitize=undefined -fno-omit-frame-pointer" -DWARNINGS_AS_ERRORS=ON
+cmake --build build-ubsan --parallel 2
+export UBSAN_OPTIONS=halt_on_error=1 THREADS=2 TILE=64
+ctest --test-dir build-ubsan --output-on-failure
+ENGINE=build-ubsan/microinfer python tests/test_cli.py
+for fmt in 32 8 attention8 fit4-centered; do
+    for exe in build build-ubsan; do
+        echo '15496 11 703 389 345' | "$exe/microinfer" "models/$fmt.minf" generate 10 > "$exe/$fmt.ids"
+    done
+    cmp "build/$fmt.ids" "build-ubsan/$fmt.ids"
+done
+```
 
 ## 3. Initial one-window smoke test
 
@@ -83,6 +101,8 @@ The timing harness uses a repeated token (15496), one warm-up and three trials p
 The cache effect is large at both lengths. With two threads, each linear layer distributes output rows across the caller and one persistent worker. During prefill, the attention loop also splits work across positions. During single-token decode the attention loop uses one thread. The two-thread cache baseline showed a coefficient of variation of 22% at 32 tokens, rising to 82% in the final repeat. These results support the qualitative cache finding but a quieter machine and longer runs are necessary for dependable throughput estimates.
 
 A prompt tile of 32 gave a median 344.86 ms for prefill versus 571.51 ms at tile 1. Tile 64 touches the same prompt rows as tile 32 at this length and took 538.80 ms. That discrepancy illustrates timing noise. The tile sweep cannot establish an optimal size.
+
+The second axis label shows the input footprint for a width-768 FP32 projection. At 16 prompt positions this panel uses 48 KiB. At 32 it uses 96 KiB, above the 64 KiB L1 data cache reported by the [hardware probe](results/hardware.json). Both fit inside the reported 4 MiB L2. This arithmetic excludes weight and output rows. The probe provides system values, and the benchmark did not pin workers to a specific Apple M3 core type. No cache miss counts were measured.
 
 ## 5. Scope and follow-up
 
