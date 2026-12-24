@@ -2,9 +2,25 @@
 
 [Captioned walkthrough · 2 min 36 s](demo.mp4) · [Nine-page PDF](docs/technical-report.pdf) · [Detailed report](REPORT.md) · [CPU scaling](docs/scaling.md) · [FP32 parity](docs/fp32-parity.md) · [INT4 recovery study](INT4.md)
 
-A C++17 CPU inference engine for GPT-2 small. The engine implements the transformer directly, including causal attention, a bounded KV cache, tied embeddings, blocked linear projections and a persistent thread pool. AArch64 builds use explicit NEON dot products. Python handles model export, text tokenization and independent PyTorch checks.
+MicroInfer is a C++17 CPU inference engine for GPT-2 small and Qwen2.5-0.5B-Instruct. Both decoders run native attention, cache keys and values and share a pool of worker threads. The optional text build adds [byte-level BPE and token streaming](docs/text.md). Python handles export and independent checks.
 
-## Which weights should I use?
+## Run an instruction model locally
+
+Qwen uses grouped-query attention, rotary positions, RMS normalization and a gated feed-forward network. The [second decoder](docs/qwen.md) reads the pinned Qwen checkpoint in FP32 or INT8. These commands require the Python packages from `requirements.txt`, a C++17 toolchain, CMake, zlib and ICU. See [native build requirements](docs/text.md#build) for Linux and macOS. The source download is about 1 GB.
+
+```sh
+tools/fetch_qwen.sh
+python tools/qwen_export.py --bits 8
+cmake -S . -B build -DBUILD_TEXT=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel 2
+python tools/chat.py --model qwen --tokens 40 'Describe a key-value cache in one sentence.'
+```
+
+Omit the prompt for a terminal session. Each turn starts with an empty cache. Applications can send requests directly to the C++ process over [standard input](docs/text.md). The stream is local and opens no network port.
+
+The [Qwen verification](docs/qwen.md#results-on-eight-prompts) matched 85/85 greedy IDs against Transformers in both FP32 and INT8. Hidden-state differences reached 0.00243 in FP32 and 7.73 in INT8. The [native tokenizer study](docs/text.md) matched all 582,225 corpus IDs across both vocabularies. The quality and timing tables below use GPT-2.
+
+## Which GPT-2 weights should I use?
 
 **INT8 is a practical starting point on the tested Apple M3.** Its checkpoint is about 73% smaller than FP32 and its perplexity is 0.97% higher. For a smaller checkpoint, the mixed model uses INT8 for attention and the tied embedding and fitted INT4 for MLP weights. [Centering the tied embedding](docs/centered.md) reduced fitted INT4 perplexity from 326.32 to 33.76 at the same 69.73 MiB. This leaves a 12.72% penalty relative to FP32.
 
@@ -130,9 +146,9 @@ The report check expects the measurements recorded alongside the report. Rerunni
 
 ## Scope
 
-This is a single-sequence GPT-2 small engine for trusted local exports. It supports greedy decoding on CPU. It has no GPU backend, request batching, training or arbitrary GGUF loader. The comparison importer handles the pinned GPT-2 tensor set only. A smaller checkpoint can still cost more CPU time per token.
+The engine runs one prompt at a time with trusted local exports. GPT-2 uses up to 1,024 positions. The Qwen build limits context to 2,048 positions. It supports greedy decoding on CPU. It has no GPU backend, request batching, training or arbitrary GGUF loader. The comparison importer handles the pinned GPT-2 tensor set only. A smaller checkpoint can still cost more CPU time per token.
 
-## Engine interface
+## GPT-2 token-ID interface
 
 Each line on stdin contains a new prompt as space-separated token IDs. The context resets between lines. GPT-2 has a 1,024-token context. The CLI rejects out-of-range IDs and sequences that would overflow the cache.
 
@@ -151,4 +167,4 @@ The model format is a small teaching format. Only use trusted model files. CRC32
 
 ## Sources and licensing
 
-The engine and tooling are MIT licensed. Weights, tokenizer and evaluation data remain under their original terms. The scripts fetch [GPT-2 small](https://huggingface.co/openai-community/gpt2) and [WikiText-2 raw](https://huggingface.co/datasets/Salesforce/wikitext). The repository includes only a deterministic, randomly initialized test model.
+The engine and tooling are MIT licensed. Weights, tokenizer and evaluation data remain under their original terms. The second decoder uses [Qwen2.5-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) under its [Apache 2.0 license](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/7ae557604adf67be50417f59c2c2f167def9a775/LICENSE). The other scripts fetch [GPT-2 small](https://huggingface.co/openai-community/gpt2) and [WikiText-2 raw](https://huggingface.co/datasets/Salesforce/wikitext). The repository includes only a deterministic, randomly initialized test model.

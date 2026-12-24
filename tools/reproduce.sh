@@ -14,6 +14,8 @@ build_engine() {
 
 case "$mode" in
     audit)
+        python tools/qwen_audit.py
+        python tests/test_qwen_audit.py
         python tests/check_report.py
         python tests/check_int4.py
         python tools/sensitivity.py --check
