@@ -85,7 +85,7 @@ THREADS=3 python tools/verify.py --output results/parity.json
 THREADS=3 python tools/ppl.py --windows 1 > results/ppl.jsonl
 python tools/bench.py
 python tools/plot.py
-python tools/profile.py
+python tools/profile_decode.py
 python tools/roofline.py
 tools/quality.sh
 ```
