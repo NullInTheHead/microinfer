@@ -10,18 +10,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python tests/check_report.py
-      - run: python tests/check_int4.py
+      - name: Recompute every published table and the scaling plot
+        run: tools/reproduce.sh audit
       - run: python tests/test_scaling.py
-      - run: python tools/scaling_report.py --check
       - run: python tests/test_corpus.py
-      - name: Recompute paired WikiText-2 results when published
-        run: |
-          if [ -f results/corpus.json ] || [ -f docs/corpus.md ]; then
-            python tools/corpus_report.py --check
-          fi
-      - run: python tests/check_headlines.py
-      - run: python tests/check_parity.py
       - run: python tests/test_centered.py
-      - run: python tools/centered_report.py
       - run: python tests/test_replay.py

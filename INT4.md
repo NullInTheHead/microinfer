@@ -1,6 +1,6 @@
 # INT4 recovery experiment
 
-**The best mixed model trades 2.48% higher perplexity for a 78.6% smaller checkpoint** compared with C++ FP32 across [all complete WikiText-2 test windows](docs/corpus.md). The original and fitted pure INT4 variants both performed poorly. A separate [centering experiment](#centering-the-tied-embedding) substantially improved the four-bit export on two shorter slices.
+**The best mixed model trades 2.48% higher perplexity for a 78.6% smaller checkpoint** compared with C++ FP32 across [all complete WikiText-2 test windows](docs/corpus.md). The original and fitted pure INT4 variants both performed poorly. The [centered follow-up](docs/centered.md) reduced perplexity to 33.7608 on all 280 windows at the same 69.73 MiB size.
 
 **280 complete windows · 286,440 next-token targets per configuration**
 
@@ -10,6 +10,7 @@
 | C++ FP32 | 474.70 | 29.9511 |
 | INT8 | 128.64 | 30.2415 |
 | Mixed attention8 | 101.64 | 30.6924 |
+| Centered INT4 | 69.73 | 33.7608 |
 | Fitted INT4 | 69.73 | 326.3244 |
 | Original INT4 | 69.73 | 758.3114 |
 
@@ -114,6 +115,8 @@ python tools/generate.py "The capital of France is" --weights models/fit4-center
 ```
 
 ### Independent full-corpus follow-up
+
+The [completed follow-up](docs/centered.md) scored every window with centered weights and reproduced the two pilot scores. The 12.72% increase in perplexity relative to FP32 is larger than the penalty for mixed attention8. The original six-policy evaluation and the centered run used the same binary and token stream.
 
 Run from the repository root after building the default engine and fetching GPT-2.
 The worker recomputes every window, including the pilot. Its atomic checkpoint

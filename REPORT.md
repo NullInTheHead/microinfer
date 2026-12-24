@@ -1,6 +1,6 @@
 # The cost of a smaller GPT-2
 
-MicroInfer asks how weight precision, cache reuse and CPU parallelism change the cost of generating a token. This first run measures GPT-2 small on an 8 GB Apple M3. All timings below are exploratory. Other jobs were active on the laptop.
+MicroInfer asks how weight precision, cache reuse and CPU parallelism change the cost of generating a token. The experiments use GPT-2 small on a shared 8 GB Apple M3. Timings are exploratory. Section 6 compares the two engines on identical input tokens, with the full timing data and limitations in the [replay study](docs/matched.md).
 
 ## Current quality results
 
@@ -12,10 +12,11 @@ MicroInfer asks how weight precision, cache reuse and CPU parallelism change the
 | C++ FP32 | 474.70 | 29.9511 |
 | INT8 | 128.64 | 30.2415 |
 | Mixed attention8 | 101.64 | 30.6924 |
+| Centered INT4 | 69.73 | 33.7608 |
 | Fitted INT4 | 69.73 | 326.3244 |
 | Original INT4 | 69.73 | 758.3114 |
 
-The [complete-window study](docs/corpus.md) measures six configurations on the same WikiText-2 raw test stream. Lower perplexity indicates better next-token prediction. INT8 reduces checkpoint size from 474.70 to 128.64 MiB with a 0.97% perplexity increase. Mixed attention8 retains INT8 attention and token weights with fitted INT4 MLPs. The [disjoint confirmation](INT4.md) explains how this configuration was selected.
+The [original study](docs/corpus.md) measures six configurations on the same WikiText-2 raw test stream. A [separate centered INT4 run](docs/centered.md) uses the same token, engine and target counts. Removing the shared vocabulary mean before quantization reduced perplexity from 326.3244 to 33.7608 without adding any bytes. The remaining 12.72% penalty can still matter for generation. Lower perplexity indicates better next-token prediction. INT8 reduces checkpoint size from 474.70 to 128.64 MiB with a 0.97% perplexity increase. Mixed attention8 retains INT8 attention and token weights with fitted INT4 MLPs. The [disjoint confirmation](INT4.md) explains how this configuration was selected.
 
 Sections 3 and 10 preserve the original one-window smoke test and four-window regression test. Use the table above for corpus comparisons. The [newer CPU scaling measurements](docs/scaling.md) include the vectorized conversion path described in section 8.
 
@@ -85,11 +86,32 @@ A prompt tile of 32 gave a median 344.86 ms for prefill versus 571.51 ms at tile
 
 ## 5. Scope and follow-up
 
-Further work could extend the llama.cpp comparison and repeat the [context and thread sweeps](docs/scaling.md) on an idle laptop. The [precision study](INT4.md) changes the shared token embedding and output projection together. All underlying [timing rows](results/bench.jsonl) and [quality measurements](results/ppl.jsonl) are included.
+A useful follow-up would repeat the [context and thread sweeps](docs/scaling.md) on an idle laptop. The [precision study](INT4.md) changes the shared token embedding and output projection together. All underlying [timing rows](results/bench.jsonl) and [quality measurements](results/ppl.jsonl) are included.
 
 To enforce the strict 0.001 criterion on the saved results, run `python tools/verify.py --audit results/parity.json --strict`. It exits nonzero for the default engine. Substitute `docs/arm-fp32.json` to audit the passing Arm run. The same flag enforces this target on fresh traces. The tiny fixture passes and CI enforces it.
 
 ## 6. A matched llama.cpp run
+
+### Fixed continuation on the two CPU engines
+
+The [matched benchmark](docs/matched.md) replays 128 prompt tokens and 128 identical continuation IDs on [MicroInfer 1cac086](https://github.com/NullInTheHead/microinfer/tree/1cac08693d987536810e561a3bc3b5df007ca352) and [llama.cpp b5001](https://github.com/ggml-org/llama.cpp/tree/4663bd353c61c1136cd8a97b9908755e4ab30cec). Both ran on the same plugged-in Apple M3 with two CPU threads. Each row combines three timed trials at the beginning and three at the end of the session, excluding two warm-ups.
+
+| Format | Engine | Prefill tok/s | Decode tok/s | Warm TTFT ms | Peak MiB |
+|---|---|---:|---:|---:|---:|
+| F32 | MicroInfer | 230.8 | 69.5 | 554.54 | 552.3 |
+| F32 | llama.cpp | 349.6 | 95.8 | 366.17 | 553.1 |
+| Q8_0 | MicroInfer | 211.9 | 71.6 | 604.02 | 204.4 |
+| Q8_0 | llama.cpp | 954.6 | 172.8 | 134.12 | 251.5 |
+| Q4_0 | MicroInfer | 215.9 | 74.9 | 592.82 | 148.4 |
+| Q4_0 | llama.cpp | 893.0 | 264.1 | 143.36 | 192.5 |
+
+llama.cpp decoded Q4_0 at 3.52× the MicroInfer rate. The corresponding ratios were 2.41× for Q8_0 and 1.38× for FP32. The [importer](compare/import_quantized.py) preserved all 123,532,032 quantized weights for each paired format. MicroInfer expands these weights and multiplies in FP32. The pinned ggml backend supports integer dot products with quantized activations. This is a plausible contributor to the speed gap. Separate kernel tests would be needed to measure its contribution.
+
+The paired quality check used the same 1,023 next-token targets in both programs. FP32 perplexity agreed to within 0.001. Both engines lost substantial accuracy with pure Q4_0. This quantizer differs from the centered INT4 export in the full-corpus table.
+
+See the [thread and context tables](docs/matched.md) for 16-, 128- and 512-token prompts, a one-thread control, first-token latency, peak memory and changes in perplexity. This was a shared laptop. A local demo preview overlapped part of the 512-token MicroInfer Q8_0 measurement. The three trials remain in the [raw data](results/matched.json). Treat this cell and small timing differences cautiously.
+
+### Earlier short greedy trial
 
 The [comparison driver](compare/llama_driver.cpp) uses the CPU API from [llama.cpp b5001](https://github.com/ggml-org/llama.cpp/tree/4663bd353c61c1136cd8a97b9908755e4ab30cec). The engine under test is MicroInfer 1e9fca1. The GGUF exporter repackages the same FP32 and Q8_0-compatible bytes as the MINF files, including identical scale values and codes. Both engines run two threads with a 1,024-position FP32 cache, CPU only, no external BLAS. Both receive the five GPT-2 token IDs for “The capital of France is” and return 17 greedy tokens. One warm-up precedes five measured trials. The first token comes from prompt evaluation and the next 16 are timed as decode.
 
@@ -100,7 +122,7 @@ The [comparison driver](compare/llama_driver.cpp) uses the CPU API from [llama.c
 | MicroInfer | INT8 | 118.93 | 99.87 |
 | llama.cpp | Q8_0 | 26.21 | 11.21 |
 
-The FP32 continuations agree exactly. The timing difference is small relative to the noise on this shared laptop. The INT8 gap is substantial. MicroInfer converts rows back to FP32 and uses FP32 activations. The [ggml CPU type table](https://github.com/ggml-org/llama.cpp/blob/4663bd353c61c1136cd8a97b9908755e4ab30cec/ggml/src/ggml-cpu/ggml-cpu.c#L300-L303) registers Q8_0 dot products with quantized activations. Input rounding is one plausible reason for the different greedy choices beginning at token four. This means the two runs use the same prompt, lengths and weights but differ in later token IDs. The [trial data](results/llama.jsonl) retains both sequences. A longer context sweep and teacher-forced comparison remain open.
+The FP32 continuations agree exactly. The timing difference is small relative to the noise on this shared laptop. The INT8 gap is substantial. MicroInfer converts rows back to FP32 and uses FP32 activations. The [ggml CPU type table](https://github.com/ggml-org/llama.cpp/blob/4663bd353c61c1136cd8a97b9908755e4ab30cec/ggml/src/ggml-cpu/ggml-cpu.c#L300-L303) registers Q8_0 dot products with quantized activations. Input rounding is one plausible reason for the different greedy choices beginning at token four. This means the two runs use the same prompt, lengths and weights but differ in later token IDs. The [trial data](results/llama.jsonl) retains both sequences. The fixed continuation above removes this divergence from the measured inputs.
 
 To reproduce, install `python -m pip install -r compare/requirements.txt` after the main requirements and run `compare/run.sh` from the project root with the FP32 and INT8 model exports present. The script clones a pinned llama.cpp tag, builds the static CPU library, writes two GGUF files and executes the paired harness. Allow an additional 1 GB of scratch space.
 
@@ -149,7 +171,7 @@ For the earlier scalar-expansion benchmarks, configure the main build with `-DSC
 
 ## 9. Where does decode spend time?
 
-The `profile` subcommand collects per-stage wall time during cached decode with a monotonic clock. The [profile script](tools/profile.py) warms up once and reports five FP32 trials using two CPU threads, the same five-token prompt as the comparison and 16 decode steps. It excludes prompt evaluation, output sampling and tokenization.
+The `profile` subcommand collects per-stage wall time during cached decode with a monotonic clock. The [profile script](tools/profile.py) warms up once and reports five FP32 trials using two CPU threads, the same five-token prompt as the earlier short trial and 16 decode steps. It excludes prompt evaluation, output sampling and tokenization.
 
 In the trial with median total latency (50.03 ms/token), the MLP accounted for 48.82%, attention including its projections for 29.93%, and the vocabulary projection for 20.79%. Layer normalization took 0.28%. The remaining 0.18% includes embedding lookup and temporary copies. The [complete profile](results/profile.json) measures a separate instrumented run on a shared machine. Its wall time includes scheduling stalls and timing overhead. The fractions support prioritizing matrix projection performance over optimizing normalization.
 
@@ -167,3 +189,17 @@ The [four-window run](results/quality.jsonl) extends the original sample to the 
 The FP32 deviation from PyTorch is 0.0032%. INT8 increases perplexity by 1.10% versus FP32. INT4 reaches 24.18 times the FP32 perplexity. This supports keeping INT4 experimental. These four contexts still cover only a small part of the test split and include the initial window.
 
 Run `tools/quality.sh` to repeat with two threads and a tile size of 64. The script keeps the prior results until all four measurements pass structural validation and FP32 agrees within 1% relative error. CI validates the saved measurements without fetching the dataset or model weights.
+
+
+## 11. What broke and how to check it
+
+| Observation | Cause or evidence | Check or next step |
+|---|---|---|
+| Greedy tokens matched while seven prompts missed the hidden-state tolerance. | Reordering FP32 reductions changed residual updates. | Compare every block with `--strict`. The [Arm path](docs/fp32-parity.md) passes all eight prompts. |
+| A smaller checkpoint decoded slowly. | Every compressed row expands to FP32 before the dot product. | Compare scalar and NEON expansion on the same weights. Then isolate fused integer dots. |
+| Fitting scales left pure INT4 perplexity above 300. | The shared token table was sensitive to this quantizer. | Center the table before fitting and verify the sum of token and position vectors before quantization. |
+| The first INT8 comparison followed different text after token four. | Greedy choices diverged. Each subsequent step then saw different inputs. | Replay a fixed observed continuation and measure prediction quality separately. |
+| A direct Q4_0 byte copy would decode the wrong values. | GGML splits low and high nibbles between block halves and can store a negative scale. MINF uses adjacent signed nibbles. | Check every byte pattern and dequantize every imported block against the pinned GGUF implementation. |
+| One nominal bandwidth estimate exceeded the measured ceiling. | The initial comparison reused timings collected in different sessions. | Measure the triad and kernels together and compare opening and closing controls. |
+
+The next performance experiment should compare an isolated integer projection with the current FP32 expansion on exactly the same activations and weights. That would separate any arithmetic benefit from model loading and scheduling. The current CPU results do not establish performance on other processors, models or user workloads.

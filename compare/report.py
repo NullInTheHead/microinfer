@@ -84,6 +84,24 @@ def scaling(cells):
     return "\n".join(lines)
 
 
+def prefill(cells):
+    groups = [(128, ("single",)), (16, ("short",)), (128, BOOKENDS), (512, ("long",))]
+    lines = [
+        "| Format | Engine | 1 thread, 128 | 2 threads, 16 | 2 threads, 128 | 2 threads, 512 |",
+        "|---|---|---:|---:|---:|---:|",
+    ]
+    for kind in FORMATS:
+        for e in ENGINES:
+            entries = []
+            for length, cases in groups:
+                rows = trials(cells, kind, e, cases)
+                speed = 1000 * length / median(r["prefill_ms"] for r in rows)
+                ttft = median(r["ttft_ms"] for r in rows)
+                entries.append(f"{speed:.1f} / {ttft:.1f}")
+            lines.append(f"| {kind} | {LABELS[e]} | " + " | ".join(entries) + " |")
+    return "\n".join(lines)
+
+
 def quality(cells):
     lines = [
         "| Engine | F32 | Q8_0 | Q8_0 change | Q4_0 | Q4_0 change |",
@@ -108,15 +126,15 @@ def report(data):
 
 At 128 prompt tokens and 128 decode steps, MicroInfer delivered **{us:.1f} tokens/s**
 with Q4_0. llama.cpp delivered **{them:.1f} tokens/s** using the same weights.
-The ratio was {them / us:.2f}× in favor of llama.cpp on this run.
+The ratio of llama.cpp to MicroInfer throughput was {them / us:.2f}× on this run.
 
 ## Two threads, 128 prompt tokens and 128 decode steps
 
 {summary(cells)}
 
 Each process begins with one warm-up, recorded separately and excluded
-from the summary. The two-thread 128-token condition
-runs at both ends of the session, reversing the order of formats and engines.
+from the summary. The two-thread 128-token condition runs at both ends of the
+session, reversing the order of formats and engines.
 The table uses the median elapsed time across six measured trials per engine
 and format. Rates divide the token count by that median. Warm time to first
 token includes prefill and greedy selection. Model loading, tokenization,
@@ -140,6 +158,14 @@ and produces vocabulary logits. Token selection is outside the decode timer.
 This avoids different greedy outputs changing subsequent inputs. The harness
 uses both engines’ C++ APIs directly to hold the inputs fixed.
 
+## Prompt processing by thread count and initial context
+
+Each cell gives **prefill tokens per second / warm time to first token in ms**.
+A longer prompt can improve throughput through weight reuse while increasing the
+wait for the first token.
+
+{prefill(cells)}
+
 ## Next-token loss on one matched window
 
 {quality(cells)}
@@ -154,7 +180,7 @@ window. The [280-window study](corpus.md) evaluates different quantizers.
 - [MicroInfer {rev[:7]}](https://github.com/NullInTheHead/microinfer/tree/{rev})
   and [llama.cpp {LLAMA[:7]}](https://github.com/ggml-org/llama.cpp/tree/{LLAMA}).
   The [replay driver](../compare/replay.cpp) is shared by both executables.
-- Apple M3 on AC power, {env["platform"]}. {env["compiler"]}.
+- {env["platform"]}. {env["compiler"]}.
   Both use CPU-only native release code, a 1,024-position FP32 KV cache,
   no external BLAS and the same thread count for prefill and decode.
   MicroInfer uses a tile size of 64. llama.cpp disables mmap and uses a
@@ -164,7 +190,9 @@ window. The [280-window study](corpus.md) evaluates different quantizers.
   into MINF, preserving signed scales and rearranging the Q4_0 split-half
   offset codes into adjacent signed nibbles. The [importer](../compare/import_quantized.py)
   compared all 123,532,032 quantized values per format with GGUF dequantization.
-  The original MicroInfer INT4 format has a different layout and quantizer.
+  The original MicroInfer INT4 export uses a different quantizer and layout.
+  Both imported MINF files preserve the GGML quantizer’s original output.
+  Each runner verifies all token IDs are in the GPT-2 vocabulary.
 
 ## Interpreting the gap
 
@@ -177,7 +205,14 @@ registers Q8_0 activation dot products for both Q4_0 and Q8_0 weights.
 work and temporary memory traffic on each decode step. Activation rounding
 can also change next-token loss even when stored weights agree. This comparison
 does not isolate those effects from threading, packing or other kernel choices.
-A follow-up would time just the same projection with and without fused unpacking.
+A follow-up would time a fixed projection with and without fused unpacking.
+
+For FP32, both programs multiply floats directly. Differences in prompt throughput
+could reflect matrix tiling and worker scheduling. MicroInfer partitions output
+rows across a persistent pool. A profiler tracing both programs on an otherwise
+idle machine would help separate these effects. The memory numbers also include
+each library’s scratch space, so a change in peak RSS cannot be attributed solely
+to compressed model size.
 
 ## Reproduce
 

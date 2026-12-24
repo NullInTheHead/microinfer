@@ -66,6 +66,16 @@ class Replay(unittest.TestCase):
         if report.PAGE.exists() or report.SAVED.exists():
             data = json.loads(report.SAVED.read_text())
             self.assertEqual(report.report(data), report.PAGE.read_text())
+            self.assertIn(report.summary(data["cells"]), Path("REPORT.md").read_text())
+            ours, other = (
+                report.rate(report.trials(data["cells"], "Q4_0", e, report.BOOKENDS))
+                for e in sweep.ENGINES
+            )
+            self.assertIn(
+                f"MicroInfer decoded {ours:.1f} tokens/s and "
+                f"llama.cpp decoded {other:.1f} tokens/s",
+                Path("README.md").read_text(),
+            )
 
 
 if __name__ == "__main__":
