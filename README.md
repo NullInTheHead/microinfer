@@ -1,6 +1,6 @@
 # MicroInfer
 
-[Captioned walkthrough · 2 min 36 s](demo.mp4) · [Nine-page PDF](docs/technical-report.pdf) · [Detailed report](REPORT.md) · [CPU scaling](docs/scaling.md) · [FP32 parity](docs/fp32-parity.md) · [INT4 recovery study](INT4.md)
+[Captioned walkthrough · 2 min 36 s](demo.mp4) · [Eleven-page PDF](docs/technical-report.pdf) · [Detailed report](REPORT.md) · [CPU scaling](docs/scaling.md) · [FP32 parity](docs/fp32-parity.md) · [INT4 recovery study](INT4.md)
 
 MicroInfer is a C++17 CPU inference engine for GPT-2 small and Qwen2.5-0.5B-Instruct. Both decoders run native attention, cache keys and values and share a pool of worker threads. The optional text build adds [byte-level BPE and token streaming](docs/text.md). Python handles export and independent checks.
 
@@ -19,6 +19,11 @@ python tools/chat.py --model qwen --tokens 40 'Describe a key-value cache in one
 Omit the prompt for a terminal session. Each turn starts with an empty cache. Applications can send requests directly to the C++ process over [standard input](docs/text.md). The stream is local and opens no network port.
 
 The [Qwen verification](docs/qwen.md#results-on-eight-prompts) matched 85/85 greedy IDs against Transformers in both FP32 and INT8. Hidden-state differences reached 0.00243 in FP32 and 7.73 in INT8. The [native tokenizer study](docs/text.md) matched all 582,225 corpus IDs across both vocabularies. The quality and timing tables below use GPT-2.
+
+## Integration and embedded tests
+
+- [LedgerLens](https://github.com/NullInTheHead/ledgerlens/blob/main/reports/microinfer/report.md) used the INT8 stream to read invoice numbers and dates from 20 synthetic PDFs. Both the model and the label rules recovered 20/20 pairs. All invoices stayed in review.
+- [Cortex-M4F emulation](embedded/README.md) runs a separate 30,688-parameter random GPT-2 fixture. The firmware matched 32/32 desktop predictions within a 256 KiB flash and 64 KiB RAM budget. No physical hardware was tested.
 
 ## Which GPT-2 weights should I use?
 
