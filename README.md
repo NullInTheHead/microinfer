@@ -1,8 +1,22 @@
 # MicroInfer
 
-[Captioned walkthrough · 2 min 36 s](demo.mp4) · [Eleven-page PDF](docs/technical-report.pdf) · [Detailed report](REPORT.md) · [CPU scaling](docs/scaling.md) · [FP32 parity](docs/fp32-parity.md) · [INT4 recovery study](INT4.md)
+A C++17 inference engine for **GPT-2 small** and **Qwen2.5-0.5B-Instruct**. I built it to measure what smaller weights actually buy on a CPU. File size, model quality and decode speed each tell a different part of the story.
 
-MicroInfer is a C++17 CPU inference engine for GPT-2 small and Qwen2.5-0.5B-Instruct. Both decoders run native attention, cache keys and values and share a pool of worker threads. The optional text build adds [byte-level BPE and token streaming](docs/text.md). Python handles export and independent checks.
+[**Watch the 2:36 walkthrough**](demo.mp4) · [Technical report](docs/technical-report.pdf) · [Portfolio case study](https://nullinthehead.github.io/DA-Portfolio/projects/microinfer/) · [Run without a model download](#run-a-tiny-model-offline)
+
+## Quality, numerical checks and speed
+
+| Check | Result on the tested Apple M3 |
+|---|---|
+| [Quality](docs/centered.md) | On 286,440 GPT-2 targets, perplexity was **29.95** in FP32, **30.24** in INT8 and **33.76** in centered INT4. The centered file is 69.73 MiB. Lower perplexity is better. |
+| [Numerical agreement](docs/fp32-parity.md) | The default GPT-2 build and the Arm diagnostic both matched **400/400** greedy token IDs. The strict hidden-state check passed on **1/8** prompts by default and **8/8** with the diagnostic. |
+| [Matched decoding](docs/matched.md) | On identical Q4_0 weights and a fixed token stream, two threads decoded **74.9 tokens/s** here and **264.1 tokens/s** in llama.cpp. Peak memory was 148.4 and 192.5 MiB, respectively. |
+
+Q4_0 and centered INT4 use different formats. The speed comparison cannot be used as a speed measurement for the centered file.
+
+Both decoders implement attention and a KV cache and share a persistent worker pool. The optional text build adds [byte-level BPE and token streaming](docs/text.md). Python exports checkpoints and runs independent comparisons.
+
+[Engineering notes](REPORT.md) · [CPU scaling](docs/scaling.md) · [Why the first INT4 export failed](INT4.md) · [Verification commands](#reproduce-the-measurements)
 
 ## Run an instruction model locally
 
