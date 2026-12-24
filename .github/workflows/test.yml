@@ -37,6 +37,8 @@ jobs:
         run: c++ -std=c++17 -O3 -Wall -Wextra -Wpedantic -Werror -Isrc compare/replay.cpp -pthread -lz -o build/replay
       - run: python -m pip install "numpy>=2,<3"
       - run: python tests/export_test.py
+      - run: python tests/test_qwen_export.py
+      - run: python tests/test_qwen.py
       - run: python tests/test_qblocks.py
       - run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: python tools/verify.py --tiny --strict

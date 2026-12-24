@@ -123,11 +123,13 @@ inline void gelu(Vec &x) {
 }
 
 // Block along prompt positions. Each decoded row is reused within its tile.
+template <int MaxWidth = 3072>
 inline Vec project(const Vec &x, const Matrix &w, const Vec &bias, Pool &pool, int tile) {
     int k = w.cols, n = w.rows, t = int(x.size()) / k;
+    check(k <= MaxWidth, "projection exceeds unpack buffer");
     Vec y(t * n);
     pool.run([&](int id) {
-        std::array<float, 3072> tmp;
+        std::array<float, MaxWidth> tmp;
         for (int base = 0; base < t; base += tile) {
             for (int i = n * id / pool.count; i < n * (id + 1) / pool.count; ++i) {
                 const float *weight;

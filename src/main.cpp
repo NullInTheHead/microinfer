@@ -1,41 +1,15 @@
 #include "engine.h"
-#include <charconv>
+#include "prompt.h"
 #include <chrono>
-#include <cstdlib>
 #include <iomanip>
-#include <sstream>
 #include <string_view>
 
 namespace {
 using Clock = std::chrono::steady_clock;
-using Tokens = std::vector<int>;
+using cli::Tokens;
 
 double elapsed(Clock::time_point t) {
     return std::chrono::duration<double, std::milli>(Clock::now() - t).count();
-}
-
-int integer(std::string_view text) {
-    int value = 0;
-    auto end = text.data() + text.size();
-    auto result = std::from_chars(text.data(), end, value);
-    check(result.ec == std::errc{} && result.ptr == end, "expected an integer");
-    return value;
-}
-
-int setting(const char *name, int fallback) {
-    const char *value = std::getenv(name);
-    return value ? integer(value) : fallback;
-}
-
-Tokens parse_prompt(const std::string &line) {
-    std::istringstream text(line);
-    Tokens ids;
-    std::string field;
-    while (text >> field) {
-        ids.push_back(integer(field));
-    }
-    check(!ids.empty(), "empty prompt");
-    return ids;
 }
 
 double negative_log_likelihood(const Vec &logits, const Tokens &ids, int vocab) {
@@ -58,8 +32,8 @@ struct Options {
     bool cache;
 
     Options(int argc, char **argv)
-        : command(argv[2]), count(argc > 3 ? integer(argv[3]) : 1),
-          cache(setting("CACHE", 1) != 0) {
+        : command(argv[2]), count(argc > 3 ? cli::integer(argv[3]) : 1),
+          cache(cli::setting("CACHE", 1) != 0) {
         check(command == "info" || command == "trace" || command == "ppl" ||
                   command == "generate" || command == "bench" || command == "profile",
               "unknown command");
@@ -140,11 +114,11 @@ int main(int argc, char **argv) try {
                   << load << '\n';
         return 0;
     }
-    Engine engine(model, setting("THREADS", 1), setting("TILE", 32));
+    Engine engine(model, cli::setting("THREADS", 1), cli::setting("TILE", 32));
     std::string line;
     bool received = false;
     while (std::getline(std::cin, line)) {
-        run_prompt(engine, model, options, parse_prompt(line), load);
+        run_prompt(engine, model, options, cli::parse_prompt(line), load);
         received = true;
     }
     check(received, "expected token IDs on stdin");
