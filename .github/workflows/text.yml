@@ -1,0 +1,24 @@
+name: Native text
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  text:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensure ICU headers are installed
+        run: |
+          if ! dpkg -s libicu-dev >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y libicu-dev
+          fi
+      - name: Build both CPU servers with strict warnings
+        run: |
+          cmake -S . -B build-text -DBUILD_TEXT=ON -DCMAKE_BUILD_TYPE=Release -DWARNINGS_AS_ERRORS=ON
+          cmake --build build-text --parallel 2
+      - name: Check request framing, Unicode splitting and streaming output
+        run: |
+          ctest --test-dir build-text --output-on-failure
+          python3 tests/test_text.py

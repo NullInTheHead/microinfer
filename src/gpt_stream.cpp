@@ -1,23 +1,9 @@
 #include "engine.h"
+#include "prompt.h"
 #include "stream.h"
 #include "tokenizer.h"
-#include <cstdlib>
 
 namespace {
-int threads() {
-    const char *setting = std::getenv("THREADS");
-    if (!setting) {
-        return 2;
-    }
-    std::string_view input = setting;
-    int count = 0;
-    auto end = input.data() + input.size();
-    auto value = std::from_chars(input.data(), end, count);
-    check(value.ec == std::errc{} && value.ptr == end && count > 0 && count <= 32,
-          "THREADS must be 1..32");
-    return count;
-}
-
 class Gpt {
     ByteBpe tokenizer;
     Reader reader;
@@ -26,7 +12,8 @@ class Gpt {
 
   public:
     Gpt(const char *weights, const char *vocab)
-        : tokenizer(vocab), reader(weights, false), model(reader), engine(model, threads(), 64) {
+        : tokenizer(vocab), reader(weights, false), model(reader),
+          engine(model, cli::setting("THREADS", 2), 64) {
         check(model.vocab == 50257 && tokenizer.size() == model.vocab &&
                   tokenizer.decode(50256) == "<|endoftext|>",
               "expected GPT-2 tokenizer and weights");
