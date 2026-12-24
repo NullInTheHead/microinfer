@@ -1,0 +1,63 @@
+{
+  "core": "Cortex-M4F",
+  "unicorn": "2.1.4",
+  "model_sha256": "86028d925f3ab90f1bae7e572422d326e5813695555269047f9ab53b7b3577cf",
+  "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+  "linker": "LLD 18.1.6 (compatible with GNU linkers)",
+  "elf_sha256": "84e11c3d6af175eb14785ca336477002f13c5465a942ec0836617be3a78293e0",
+  "weight_bytes": 122752,
+  "flash_bytes": 125076,
+  "static_ram_bytes": 59520,
+  "stack_reserved_bytes": 4096,
+  "guard_bytes": 1920,
+  "prompt_lengths": [
+    1,
+    4,
+    7,
+    89
+  ],
+  "generated": [
+    [
+      40,
+      40,
+      40,
+      40,
+      40,
+      40,
+      40,
+      40
+    ],
+    [
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56
+    ],
+    [
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56
+    ],
+    [
+      27,
+      29,
+      16,
+      22,
+      22,
+      22,
+      22,
+      22
+    ]
+  ],
+  "logits_checked": 2144,
+  "max_abs_error": 5.066394805908203e-07
+}

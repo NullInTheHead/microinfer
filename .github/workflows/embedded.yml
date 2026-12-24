@@ -1,0 +1,26 @@
+name: Cortex-M smoke
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  emulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare Arm toolchain and emulator
+        run: |
+          if ! command -v clang || ! command -v ld.lld; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends clang lld
+          fi
+          python -m pip install --only-binary=:all: -r embedded/requirements.txt
+      - name: Build desktop reference
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DWARNINGS_AS_ERRORS=ON
+          cmake --build build --target microinfer --parallel 1
+      - name: Cross-compile firmware and compare predictions
+        run: python embedded/verify.py --check
