@@ -24,3 +24,4 @@ jobs:
       - run: python tests/check_parity.py
       - run: python tests/test_centered.py
       - run: python tools/centered_report.py
+      - run: python tests/test_replay.py
