@@ -21,3 +21,4 @@ jobs:
             python tools/corpus_report.py --check
           fi
       - run: python tests/check_headlines.py
+      - run: python tests/check_parity.py

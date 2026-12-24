@@ -41,3 +41,13 @@ jobs:
         run: |
           ENGINE=build/parity_fp32 python tests/test_cli.py
           ENGINE=build/parity_fp32 python tools/verify.py --tiny --strict
+
+  arm-parity:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Arm parity target and pinned SLEEF
+        run: tools/build_arm_parity.sh
+      - name: Exercise cached and uncached Arm inference
+        run: ENGINE=build-parity-arm/parity_arm python3 tests/test_cli.py

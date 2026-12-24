@@ -7,13 +7,14 @@ from tokenizers import Tokenizer
 
 parser = argparse.ArgumentParser()
 parser.add_argument("prompt")
+parser.add_argument("--engine", default="build/microinfer")
 parser.add_argument("--weights", default="models/32.minf")
 parser.add_argument("--tokens", type=int, default=50)
 args = parser.parse_args()
 codec = Tokenizer.from_file("models/tokenizer.json")
 ids = codec.encode(args.prompt).ids
 output = subprocess.check_output(
-    ["build/microinfer", args.weights, "generate", str(args.tokens)],
+    [args.engine, args.weights, "generate", str(args.tokens)],
     text=True,
     input=" ".join(map(str, ids)),
 )

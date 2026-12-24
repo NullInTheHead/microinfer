@@ -1,6 +1,9 @@
 #pragma once
 #include "kernels.h"
 #include "profile.h"
+#ifdef ARM_PARITY_MATH
+#include "arm_math.h"
+#endif
 #ifdef ORDERED_FP32
 #include "ordered.h"
 #endif
@@ -31,6 +34,10 @@ class Engine {
                 for (int start = 0; start < d; start += h) {
                     auto q = qkv.data() + t * 3 * d + start;
                     auto dest = out.data() + t * d + start;
+#ifdef ARM_PARITY_MATH
+                    ordered::attention(q, kv.keys.data() + start, kv.values.data() + start, len, d,
+                                       h, scores.data(), dest);
+#else
                     for (int j = 0; j < len; ++j) {
                         scores[j] = dot(q, kv.keys.data() + j * d + start, h) / std::sqrt(float(h));
                     }
@@ -41,6 +48,7 @@ class Engine {
                             dest[k] += scores[j] * value[k];
                         }
                     }
+#endif
                 }
             }
         });
@@ -111,7 +119,11 @@ class Engine {
             layer_norm(z, b.ln2);
             mark(Profile::LayerNorm);
             z = linear(z, b.up);
+#ifdef ARM_PARITY_MATH
+            ordered::gelu(z);
+#else
             gelu(z);
+#endif
             z = linear(z, b.down);
             for (size_t j = 0; j < x.size(); ++j) {
                 x[j] += z[j];

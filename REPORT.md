@@ -43,7 +43,9 @@ The PyTorch harness reads the original safetensors weights. It uses scaled dot-p
 | Cached vs recomputed tiny logits | Absolute error ≤ 0.0001 at sampled prefixes, including full context |
 | Tiny model bounds and corrupted weights | Rejected as expected |
 
-Seven of eight prompts exceeded the stricter 0.001 intermediate-state target. I inspected the five-token prompt. Its largest final-block difference was at position 0, channel 447, where the C++ activation was 371.916. The absolute error was 0.005066, about 0.00136% of that activation. The mean absolute error across that block was 0.00000925. At block three the corresponding activation exceeded 2,465. These large activations amplify the effect of small differences in floating-point operation order. This is a possible explanation, and the absolute target remains unmet. The verifier rejects errors above 0.01 and records all block maxima in [parity.json](results/parity.json).
+In the default engine, seven of eight prompts exceeded the stricter 0.001 intermediate-state target. I inspected the five-token prompt. Its largest final-block difference was at position 0, channel 447, where the C++ activation was 371.916. The absolute error was 0.005066, about 0.00136% of that activation. The mean absolute error across that block was 0.00000925. At block three the corresponding activation exceeded 2,465. These large activations amplify the effect of small differences in floating-point operation order. The default engine remains above the absolute target. The verifier rejects errors above 0.01 and records all block maxima in [parity.json](results/parity.json).
+
+The [optional Arm build](docs/fp32-parity.md) passed the same 0.001 test on all eight prompts with a worst hidden-state error of 0.000671. All 400 generated tokens still agreed. The worst logit difference rose to 0.000229. The speed and perplexity results here continue to use the default engine.
 
 The release tests and scalar build with undefined-behavior checks passed locally. The local AppleClang 15 AddressSanitizer runtime failed during allocator initialization before either test ran. Linux CI runs both sanitizer checks on the tiny model. Full-model sanitizer coverage is pending.
 
@@ -85,7 +87,7 @@ A prompt tile of 32 gave a median 344.86 ms for prefill versus 571.51 ms at tile
 
 Further work could extend the llama.cpp comparison and repeat the [context and thread sweeps](docs/scaling.md) on an idle laptop. The [precision study](INT4.md) changes the shared token embedding and output projection together. All underlying [timing rows](results/bench.jsonl) and [quality measurements](results/ppl.jsonl) are included.
 
-To enforce the strict 0.001 criterion on the saved results, run `python tools/verify.py --audit results/parity.json --strict`. It exits nonzero for the current GPT-2 run. The same flag enforces this target on fresh traces. The tiny fixture passes and CI enforces it.
+To enforce the strict 0.001 criterion on the saved results, run `python tools/verify.py --audit results/parity.json --strict`. It exits nonzero for the default engine. Substitute `docs/arm-fp32.json` to audit the passing Arm run. The same flag enforces this target on fresh traces. The tiny fixture passes and CI enforces it.
 
 ## 6. A matched llama.cpp run
 

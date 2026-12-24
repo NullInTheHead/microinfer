@@ -70,7 +70,13 @@ python tools/roofline.py
 tools/quality.sh
 ```
 
-The full model matched all 400 greedy tokens from PyTorch over eight prompts. The largest last-position logit deviation was 0.000088. The strict hidden-state target of 0.001 was missed on seven prompts. [The report](REPORT.md) covers these differences, measurement limits and the INT4 quality regression.
+**The optional [Arm FP32 build](docs/fp32-parity.md) passed the strict 0.001 hidden-state threshold on 8/8 GPT-2 prompts** on an Apple M3. Its worst error was 0.000671. The default executable used for speed and perplexity measurements passed 1/8. Both matched all 400 greedy tokens from PyTorch.
+
+```sh
+# AArch64 only. Downloads and builds pinned SLEEF 3.8.
+tools/build_arm_parity.sh
+THREADS=2 ENGINE=build-parity-arm/parity_arm python tools/verify.py --strict
+```
 
 - [Raw parity results](results/parity.json)
 - [All complete WikiText-2 windows](docs/corpus.md)

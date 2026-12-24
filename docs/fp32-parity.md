@@ -1,10 +1,25 @@
 # How summation order affects GPT-2 parity
 
-MicroInfer's default CPU path matches all 400 greedy tokens from PyTorch on the eight fixed prompts. It misses a stricter comparison of the hidden states. A separate diagnostic target, `parity_fp32`, tests how much of the discrepancy comes from the order of floating-point operations. The model weights, prompts, reference implementation and absolute tolerance of 0.001 are unchanged.
+**The Arm FP32 build passed the original 0.001 hidden-state check on all eight prompts.** The default CPU build and the two diagnostic builds all matched 400 greedy tokens from PyTorch. The model weights, prompts, reference and tolerance stayed fixed across the three runs.
 
-## Reproduce
+## Reproduce on AArch64
 
-After following the model export instructions in the [README](../README.md), run the commands below from the repository root.
+Follow the model export instructions in the [README](../README.md). From the repository root, build the optional target and compare against PyTorch.
+
+```sh
+tools/build_arm_parity.sh
+export THREADS=2 ENGINE=build-parity-arm/parity_arm
+python tests/test_cli.py
+python tools/verify.py --tiny --strict
+python tools/verify.py --strict --output build-parity-arm/check.json
+python tools/generate.py --engine "$ENGINE" "The capital of France is" --tokens 12
+```
+
+The script downloads and statically links [SLEEF 3.8](https://github.com/shibatch/sleef/tree/5a1d179df9cf652951b59010a2d2075372d67f68) for vector math. The engine runs without PyTorch. The reference used PyTorch 2.15.0 on CPU, two threads and the same 12-layer GPT-2 small checkpoint on an Apple M3 with AppleClang 15. Each prompt contributes an embedding trace and 12 residual streams across **all prompt positions**, plus final-position logits and 50 greedy token IDs. The strict flag applies to the hidden states. The independent logit guard stays at 0.01.
+
+To audit the published numbers without loading GPT-2, run `python tests/check_parity.py`. CI checks the published results and exercises the Arm executable on a tiny fixture. Rerun the full command above to test a new machine or reference version.
+
+## Reproduce the earlier portable experiment
 
 ```sh
 cmake -S . -B build-parity -DBUILD_PARITY=ON -DCMAKE_BUILD_TYPE=Release
@@ -29,18 +44,24 @@ In the default engine, seven prompts first exceeded 0.001 after transformer bloc
 - For biased projections, start each output at the bias and apply fused multiply-add in ascending input-channel order. Prefill processes multiple prompt positions together, preserving the reduction order for each. Decode follows the same order for one position.
 - Let explicit fused multiply-add calls control contraction. Leave the attention implementation, GELU, tied vocabulary projection and comparison thresholds unchanged.
 
-All model arithmetic remains in C++. The ordered target uses no external linear algebra library or PyTorch runtime. Its tests check the variance calculation against a double-precision calculation and require identical batched and single-row projections at tile boundaries.
+All model arithmetic remains in C++. The portable ordered target uses no external linear algebra library or PyTorch runtime. Its tests check the variance calculation against a double-precision calculation and require identical batched and single-row projections at tile boundaries.
+
+## What changed on Arm
+
+The portable ordered path cleared seven block-three crossings, but it missed the final residual update of the 209-token prompt at position 26, channel 36. The error through block 11 on that prompt was at most 0.000229. I compared individual operators with the same inputs to identify small discrepancies that could compound across blocks.
+
+- **Layer normalization** rounds the mean update during the vector merges and uses a fused update in the final scalar reduction.
+- **GELU** computes the cube before multiplying by its coefficient. Four-channel groups use SLEEF’s vector `tanh`.
+- **Attention** forms each dot product in channel order, accumulates unnormalized weighted values and divides once. The denominator uses four partial sums. Complete groups use the exponential polynomial coefficients from [Arm Optimized Routines](https://github.com/ARM-software/optimized-routines/blob/master/math/aarch64/advsimd/expf.c) as used by [PyTorch’s NEON implementation](https://github.com/pytorch/pytorch/blob/main/aten/src/ATen/cpu/vec/vec128/vec128_float_neon.h). Incomplete groups use SLEEF. Extreme arguments to the polynomial fall back to the standard exponential.
 
 ## Measured trade-off
 
-Both the [original run](../results/parity.json) and [ordered run](ordered-fp32.json) match all eight 50-token greedy continuations on the same Apple M3. The largest differences below use the maximum across every prompt.
+The maxima below come from the [default](../results/parity.json), [portable ordered](ordered-fp32.json) and [Arm ordered](arm-fp32.json) runs.
 
-| Measure | Default | Ordered |
-|---|---:|---:|
-| Prompts meeting the hidden-state target | 1/8 | 7/8 |
-| Largest absolute hidden-state error | 0.005066 | 0.001877 |
-| Largest absolute final-position logit error | 0.000088 | 0.000107 |
+| Measure | Default | Ordered | Arm ordered |
+|---|---:|---:|---:|
+| Prompts meeting the hidden-state target | 1/8 | 7/8 | 8/8 |
+| Largest absolute hidden-state error | 0.005066 | 0.001877 | 0.000671 |
+| Largest absolute final-position logit error | 0.000088 | 0.000107 | 0.000229 |
 
-The ordered path improves hidden-state agreement while slightly raising worst-case logit error. It clears all seven block-three crossings. The remaining miss occurs after block 12 on the 209-token prompt, at zero-based position 26, channel 36. The worst discrepancy through block 11 for that prompt is only 0.000229. A next investigation would separate its final attention and MLP residual updates.
-
-These prompts served as diagnostics during development. Results describe the measured CPU and reference build. They do not guarantee identical behavior on other machines or inputs.
+The Arm path reduced the worst hidden error on the longest prompt to 0.000259. Its worst logit error increased, despite unchanged greedy tokens. It adds a dependency and constrains reduction order. All performance and corpus scores describe the default executable. These eight prompts helped diagnose the discrepancies during development, so the result describes this suite and cannot guarantee agreement for other inputs or platforms.

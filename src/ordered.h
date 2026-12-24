@@ -25,7 +25,12 @@ struct Moments {
         int total = count + rhs.count;
         float ratio = float(rhs.count) / total;
         float delta = rhs.mean - mean;
+#ifdef ARM_PARITY_MATH
+        // The vector merge rounds the product. The final scalar merge contracts it.
+        mean = reduce ? std::fma(delta, ratio, mean) : mean + delta * ratio;
+#else
         mean = std::fma(delta, ratio, mean);
+#endif
         if (reduce) {
             m2 += rhs.m2 + delta * delta * ratio * count;
         } else {
