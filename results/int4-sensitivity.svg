@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 371" role="img">
+<title>Perplexity when only one group uses fitted INT4</title>
+<rect width="880" height="371" rx="12" fill="#10202f"/>
+<g font-family="system-ui,sans-serif" fill="#f1f5f9" font-size="15">
+<text x="28" y="38" font-size="21" font-weight="600">Which weights need precision?</text>
+<text x="28" y="67" fill="#bdd1e5">First 4 WikiText-2 windows · 4,092 targets · lower perplexity is better</text>
+<g fill="#bdd1e5" font-size="13"><text x="28" y="107">Fitted INT4 group</text>
+<text x="228" y="107">Relative to INT8 · log scale</text>
+<text x="727" y="107" text-anchor="end">Perplexity</text>
+<text x="845" y="107" text-anchor="end">Change</text></g>
+<path d="M228.0 118V294" stroke="#41566a"/>
+<text x="228.0" y="317" text-anchor="middle">1×</text>
+<path d="M320.5 118V294" stroke="#41566a"/>
+<text x="320.5" y="317" text-anchor="middle">2×</text>
+<path d="M413.0 118V294" stroke="#41566a"/>
+<text x="413.0" y="317" text-anchor="middle">4×</text>
+<path d="M505.5 118V294" stroke="#41566a"/>
+<text x="505.5" y="317" text-anchor="middle">8×</text>
+<path d="M598.0 118V294" stroke="#41566a"/>
+<text x="598.0" y="317" text-anchor="middle">16×</text>
+<text x="28" y="150">INT8 baseline</text>
+<path d="M228.0 145H228.0" stroke="#61dccc" stroke-width="4"/>
+<circle cx="228.0" cy="145" r="6" fill="#61dccc"/>
+<text x="727" y="150" text-anchor="end">28.5251</text>
+<text x="845" y="150" text-anchor="end">+0.00%</text>
+<text x="28" y="193">MLP only</text>
+<path d="M228.0 188H229.2" stroke="#61dccc" stroke-width="4"/>
+<circle cx="229.2" cy="188" r="6" fill="#61dccc"/>
+<text x="727" y="193" text-anchor="end">28.7829</text>
+<text x="845" y="193" text-anchor="end">+0.90%</text>
+<text x="28" y="236">Attention only</text>
+<path d="M228.0 231H233.8" stroke="#61dccc" stroke-width="4"/>
+<circle cx="233.8" cy="231" r="6" fill="#61dccc"/>
+<text x="727" y="236" text-anchor="end">29.7932</text>
+<text x="845" y="236" text-anchor="end">+4.45%</text>
+<text x="28" y="279">Tied embedding only</text>
+<path d="M228.0 274H544.78" stroke="#f9ba78" stroke-width="4"/>
+<circle cx="544.78" cy="274" r="6" fill="#f9ba78"/>
+<text x="727" y="279" text-anchor="end">306.3037</text>
+<text x="845" y="279" text-anchor="end">+973.81%</text>
+<text x="28" y="351" fill="#bdd1e5" font-size="13">Other quantized groups stay at INT8. Position embeddings and biases stay at FP32.</text></g></svg>

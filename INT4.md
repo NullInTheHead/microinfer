@@ -14,6 +14,28 @@
 | Fitted INT4 | 69.73 | 326.3244 |
 | Original INT4 | 69.73 | 758.3114 |
 
+## Which group is sensitive to four-bit weights?
+
+![Perplexity when one group uses fitted INT4 while others use INT8](results/int4-sensitivity.svg)
+
+On the first four windows the INT8 control scored **28.5251**. Changing only the
+tied token table to uncentered fitted INT4 raised perplexity to **306.3037**.
+Changing only the MLP projections gave **28.7829**. Changing only attention
+projections gave **29.7932**. Biases, position vectors and normalization weights
+remain FP32. The tied table participates in both input lookup and output scoring,
+so the experiment cannot attribute the loss to one of these uses alone.
+
+The [embedding follow-up](results/embedding-followup.json) repeats the INT8
+control and isolates the tied table. The other two rows use the
+[original policy study](results/int4-study.jsonl). Policy names describe the
+protected group. Thus `attention8` puts the MLP at four bits and `mlp8` puts
+attention at four bits. This is a retrospective ablation on the selection slice.
+The eight-window confirmation data and policy choice remain unchanged.
+
+After preparing the INT8 checkpoint, reproduce the two new readings with
+`python tools/int4_study.py 8` and `python tools/int4_study.py embed4-only`.
+To rebuild the graphic from the recorded data run `python tools/sensitivity.py`.
+
 ## How the mixed model was chosen
 
 The first four windows informed policy selection. The next eight confirmed the choice on previously unused text. The complete-window table above includes both slices. The disjoint confirmation below is the cleaner test of selection.

@@ -1,0 +1,18 @@
+[
+  {
+    "policy": "8",
+    "offset": 0,
+    "windows": 4,
+    "targets": 4092,
+    "bytes": 134885692,
+    "perplexity": 28.525062459003802
+  },
+  {
+    "policy": "embed4-only",
+    "offset": 0,
+    "windows": 4,
+    "targets": 4092,
+    "bytes": 115587004,
+    "perplexity": 306.3036847963368
+  }
+]

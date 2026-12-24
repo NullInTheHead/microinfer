@@ -14,6 +14,7 @@ POLICIES = {
     "fit4": (4, True, ()),
     "fit4-centered": (4, True, ()),
     "embed8": (8, False, ()),
+    "embed4-only": (4, True, ("attn.c_attn", "attn.c_proj", "mlp.c_fc", "mlp.c_proj")),
     "fit4-embed8": (8, True, ()),
     "attention8": (8, True, ("attn.c_attn", "attn.c_proj")),
     "mlp-output8": (8, True, ("mlp.c_proj",)),

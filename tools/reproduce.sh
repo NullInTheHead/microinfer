@@ -16,6 +16,7 @@ case "$mode" in
     audit)
         python tests/check_report.py
         python tests/check_int4.py
+        python tools/sensitivity.py --check
         python tests/check_quality.py
         python tests/check_parity.py
         python tools/scaling_report.py --check
