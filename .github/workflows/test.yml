@@ -56,3 +56,10 @@ jobs:
         run: tools/build_arm_parity.sh
       - name: Exercise cached and uncached Arm inference
         run: ENGINE=build-parity-arm/parity_arm python3 tests/test_cli.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compare Arm Qwen states, logits and cached generation with NumPy
+        run: |
+          python -m pip install "numpy>=2,<3"
+          QWEN_ENGINE=build-parity-arm/qwen_arm QWEN_FP32_ONLY=1 python tests/test_qwen.py

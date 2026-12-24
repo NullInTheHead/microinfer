@@ -85,15 +85,15 @@ inline void normalize(Vec &x, const Norm &norm) {
 // Use bias as the initial accumulator and visit the reduction dimension
 // in increasing order. Vectorize over tokens, never over partial sums.
 // This keeps the same arithmetic for prefill and one-token decode.
-inline Vec linear(const Vec &x, const Affine &layer, Pool &pool) {
-    const auto &w = layer.weight;
+inline Vec dense(const Vec &x, const Matrix &w, const Vec &bias, Pool &pool) {
     int k = w.cols, n = w.rows, tokens = int(x.size()) / k;
     check(w.bits == 32, "ordered projections require FP32 weights");
+    check(bias.empty() || int(bias.size()) == n, "invalid bias width");
     Vec out(tokens * n);
     if (tokens == 1) {
         pool.run([&](int worker) {
             for (int row = n * worker / pool.count; row < n * (worker + 1) / pool.count; ++row) {
-                float total = layer.bias[row];
+                float total = bias.empty() ? 0.0f : bias[row];
                 const float *weights = w.fp.data() + row * k;
                 for (int i = 0; i < k; ++i) {
                     total = std::fma(x[i], weights[i], total);
@@ -117,7 +117,7 @@ inline Vec linear(const Vec &x, const Affine &layer, Pool &pool) {
             const float *weights = w.fp.data() + row * k;
             for (int t = 0; t < tokens; t += tile) {
                 const int size = std::min(tile, tokens - t);
-                std::fill_n(acc.begin(), size, layer.bias[row]);
+                std::fill_n(acc.begin(), size, bias.empty() ? 0.0f : bias[row]);
                 for (int i = 0; i < k; ++i) {
                     const float *input = columns.data() + i * tokens + t;
                     for (int j = 0; j < size; ++j) {
@@ -131,5 +131,9 @@ inline Vec linear(const Vec &x, const Affine &layer, Pool &pool) {
         }
     });
     return out;
+}
+
+inline Vec linear(const Vec &x, const Affine &layer, Pool &pool) {
+    return dense(x, layer.weight, layer.bias, pool);
 }
 } // namespace ordered

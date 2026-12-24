@@ -1,6 +1,6 @@
 #pragma once
 
-#include "kernels.h"
+#include "qwen_math.h"
 
 namespace qwen {
 
@@ -59,12 +59,8 @@ struct Model {
 inline Vec rms_norm(const Vec &x, const Vec &weights) {
     Vec out(x.size());
     for (size_t base = 0; base < x.size(); base += weights.size()) {
-        double squares = 0;
-        for (size_t i = 0; i < weights.size(); ++i) {
-            const double value = x[base + i];
-            squares += value * value;
-        }
-        float inv = 1.0f / std::sqrt(float(squares / weights.size()) + 1e-6f);
+        const float mean = math::mean_square(x.data() + base, int(weights.size()));
+        float inv = 1.0f / std::sqrt(mean + 1e-6f);
         for (size_t i = 0; i < weights.size(); ++i) {
             out[base + i] = (x[base + i] * inv) * weights[i];
         }
@@ -82,8 +78,8 @@ class Rotary {
         for (int i = 0; i < half; ++i) {
             float inv = 1.0f / std::pow(1000000.0f, float(i) / half);
             for (int pos = 0; pos < c.context; ++pos) {
-                cosine[pos * half + i] = std::cos(pos * inv);
-                sine[pos * half + i] = std::sin(pos * inv);
+                cosine[pos * half + i] = math::cos(pos * inv);
+                sine[pos * half + i] = math::sin(pos * inv);
             }
         }
     }
@@ -112,7 +108,7 @@ class Decoder {
     std::vector<Cache> cache;
     int used = 0;
 
-    Vec linear(const Vec &x, const Affine &a) { return project(x, a.weight, a.bias, pool, 32); }
+    Vec linear(const Vec &x, const Affine &a) { return math::project(x, a.weight, a.bias, pool); }
 
     Vec attention(const Vec &x, const Layer &layer, Cache &kv) {
         const int count = int(x.size()) / c.width, stride = c.kv_width(), dim = c.head_dim();
@@ -137,27 +133,27 @@ class Decoder {
                 auto keys = kv.keys.data() + group * dim;
                 auto values = kv.values.data() + group * dim;
                 for (int j = 0; j < length; ++j) {
-                    scores[j] = dot(query, keys + j * stride, dim) * scale;
+                    scores[j] = math::dot(query, keys + j * stride, dim) * scale;
                 }
-                softmax(scores.data(), length);
+                math::softmax(scores.data(), length);
                 float *dest = output.data() + index * dim;
                 for (int j = 0; j < length; ++j) {
                     for (int i = 0; i < dim; ++i) {
-                        dest[i] += scores[j] * values[j * stride + i];
+                        dest[i] = math::add_product(scores[j], values[j * stride + i], dest[i]);
                     }
                 }
             }
         });
-        return project(output, layer.output, {}, pool, 32);
+        return math::project(output, layer.output, {}, pool);
     }
 
     Vec feed_forward(const Vec &x, const Layer &layer) {
-        Vec gate = project(x, layer.gate, {}, pool, 32);
-        Vec up = project(x, layer.up, {}, pool, 32);
+        Vec gate = math::project(x, layer.gate, {}, pool);
+        Vec up = math::project(x, layer.up, {}, pool);
         for (size_t i = 0; i < gate.size(); ++i) {
-            gate[i] = (gate[i] / (1.0f + std::exp(-gate[i]))) * up[i];
+            gate[i] = (gate[i] / (1.0f + math::exp(-gate[i]))) * up[i];
         }
-        return project<4864>(gate, layer.down, {}, pool, 32);
+        return math::project<4864>(gate, layer.down, {}, pool);
     }
 
   public:
@@ -194,7 +190,7 @@ class Decoder {
         used += int(ids.size());
         x = rms_norm(x, model.norm);
         dump();
-        return project(Vec(x.end() - c.width, x.end()), model.token, {}, pool, 32);
+        return math::project(Vec(x.end() - c.width, x.end()), model.token, {}, pool);
     }
 };
 } // namespace qwen

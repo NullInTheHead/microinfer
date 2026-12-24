@@ -105,6 +105,9 @@ class DecoderTest(unittest.TestCase):
     def test_every_layer_and_cache(self):
         for bits in (32, 8):
             self.write(bits)
+            if bits == 8 and os.environ.get("QWEN_FP32_ONLY") == "1":
+                self.invoke("trace", [[1]], valid=False)
+                continue
             weights = {k: roundtrip(v) if bits == 8 else v for k, v in self.weights.items()}
             for ids in [[4], [82, 32, 8, 0, 0, 41], list(range(TINY.context))]:
                 with self.subTest(bits=bits, length=len(ids)):

@@ -25,17 +25,24 @@ def inputs():
     return ref
 
 
-def collect(build):
+def collect(build, tags):
     ref = inputs()
     ids = "".join(" ".join(map(str, row["ids"])) + "\n" for row in ref["prompts"])
     requests = "".join(f"generate\t{STEPS}\t{chat(p).encode().hex()}\n" for p in PROMPTS)
-    for tag in ("fp32", "int8"):
-        weights = DIRECTORY / f"{tag}.minf"
+    for tag in tags:
+        diagnostic = tag == "arm"
+        name = "qwen_arm" if diagnostic else "qwen"
+        weights = DIRECTORY / ("fp32.minf" if diagnostic else f"{tag}.minf")
         commands = {
-            "trace": ([build / "qwen", weights, "trace"], ids),
-            "greedy": ([build / "qwen", weights, "generate", str(STEPS)], ids),
-            "stream": ([build / "qwen_stream", weights, DIRECTORY / "tokenizer.json"], requests),
+            "trace": ([build / name, weights, "trace"], ids),
+            "greedy": ([build / name, weights, "generate", str(STEPS)], ids),
         }
+        if not diagnostic:
+            commands["stream"] = (
+                [build / "qwen_stream", weights, DIRECTORY / "tokenizer.json"],
+                requests,
+            )
+        binaries = {cmd[0] for cmd, _ in commands.values()}
         for name, (command, data) in commands.items():
             print(f"Checking {tag} {name}", flush=True)
             result = subprocess.run(
@@ -49,7 +56,7 @@ def collect(build):
             (SCRATCH / f"{tag}.{name}").write_bytes(result.stdout)
         info = {
             "weights": digest(weights),
-            "binaries": {key: digest(build / key) for key in ("qwen", "qwen_stream")},
+            "binaries": {path.name: digest(path) for path in sorted(binaries)},
         }
         (SCRATCH / f"{tag}.json").write_text(json.dumps(info))
 
@@ -58,14 +65,13 @@ def compare(tag, ref):
     logits_size = QWEN.vocabulary
     trace = np.fromfile(SCRATCH / f"{tag}.trace", dtype="<f4")
     greedy = (SCRATCH / f"{tag}.greedy").read_text().splitlines()
-    records = (SCRATCH / f"{tag}.stream").read_text().splitlines()
+    records = [] if tag == "arm" else (SCRATCH / f"{tag}.stream").read_text().splitlines()
     stream = iter(records)
     rows = []
     for i, (row, generated) in enumerate(zip(ref["prompts"], greedy, strict=True)):
         tokens = list(map(int, generated.split()))
         if len(tokens) != STEPS:
             raise ValueError("Wrong decode length")
-        emitted = stream_check(stream, row["ids"], tokens)
         with np.load(SCRATCH / f"prompt-{i}.npz", allow_pickle=False) as data:
             hidden = data["hidden"]
             logits = data["logits"]
@@ -86,29 +92,47 @@ def compare(tag, ref):
                 logit_max=float(diff.max()),
                 logit_mean=float(diff.mean(dtype=np.float64)),
                 continuation=tokens,
-                stream_tokens=emitted,
             )
         )
+        if tag != "arm":
+            rows[-1]["stream_tokens"] = stream_check(stream, row["ids"], tokens)
     if trace.size or next(stream, None) is not None:
         raise ValueError("Unexpected trailing records")
-    return {**json.loads((SCRATCH / f"{tag}.json").read_text()), "rows": rows, "stream": records}
+    comparison = {**json.loads((SCRATCH / f"{tag}.json").read_text()), "rows": rows}
+    if tag != "arm":
+        comparison["stream"] = records
+    return comparison
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build", type=Path, default=Path("build"))
     parser.add_argument("--reuse", action="store_true", help="Read existing C++ traces")
-    parser.add_argument("--out", type=Path, default=SCRATCH / "candidate.json")
+    parser.add_argument(
+        "--arm", action="store_true", help="Test only the FP32 Arm diagnostic without streaming"
+    )
+    parser.add_argument("--out", type=Path)
     args = parser.parse_args()
+    tags = ("arm",) if args.arm else ("fp32", "int8")
+    out = args.out or SCRATCH / ("arm-candidate.json" if args.arm else "candidate.json")
     if not args.reuse:
-        collect(args.build)
+        collect(args.build, tags)
     ref = inputs()
     report = {"reference": ref}
-    for tag in ("fp32", "int8"):
+    for tag in tags:
         report[tag] = compare(tag, ref)
         report[tag]["summary"] = summary(report, tag)
         print(tag, report[tag]["summary"])
-    args.out.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+    out.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+
+    if args.arm:
+        result = report["arm"]["summary"]
+        if (
+            result["hidden_max"] > 0.001
+            or result["logit_max"] > 0.01
+            or result["exact"] != result["prompts"]
+        ):
+            raise SystemExit("Arm numerical check failed. Inspect the candidate report.")
 
 
 if __name__ == "__main__":
