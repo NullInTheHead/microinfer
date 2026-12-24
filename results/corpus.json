@@ -1158,6 +1158,390 @@
       "targets": 8184,
       "nll": 29061.83813436,
       "weight_sha256": "b7bb37a475f3f1dd467786fa4017e6f2bbd3d53e0d9992478baee3f94d337600"
+    },
+    {
+      "model": "torch",
+      "start": 192,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 27221.284912109375,
+      "weight_sha256": "248dfc3911869ec493c76e65bf2fcf7f615828b0254c12b473182f0f81d3a707"
+    },
+    {
+      "model": "32",
+      "start": 192,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 27221.55242017,
+      "weight_sha256": "2d44415313a59bc566f4497d83d1fe5901079a72f8622aff068bd749a243e7cf"
+    },
+    {
+      "model": "8",
+      "start": 192,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 27296.1146883,
+      "weight_sha256": "10b9c6d02e88552438ea873516e734f21d0fc19baec3775b1a04b0d66add803b"
+    },
+    {
+      "model": "4",
+      "start": 192,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 54164.8539546,
+      "weight_sha256": "a5dd240a1024993f3907044b9e205545200a6d9d1d828470e990a51a028f88b8"
+    },
+    {
+      "model": "fit4",
+      "start": 192,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 45765.55612114,
+      "weight_sha256": "bb2637dfb3cc8de68ca209de70cefffe21c555378a0c13158f61bfd45b10ea60"
+    },
+    {
+      "model": "attention8",
+      "start": 192,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 27462.93763051,
+      "weight_sha256": "b7bb37a475f3f1dd467786fa4017e6f2bbd3d53e0d9992478baee3f94d337600"
+    },
+    {
+      "model": "torch",
+      "start": 200,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 28472.843994140625,
+      "weight_sha256": "248dfc3911869ec493c76e65bf2fcf7f615828b0254c12b473182f0f81d3a707"
+    },
+    {
+      "model": "32",
+      "start": 200,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 28473.10672041,
+      "weight_sha256": "2d44415313a59bc566f4497d83d1fe5901079a72f8622aff068bd749a243e7cf"
+    },
+    {
+      "model": "8",
+      "start": 200,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 28551.981657919998,
+      "weight_sha256": "10b9c6d02e88552438ea873516e734f21d0fc19baec3775b1a04b0d66add803b"
+    },
+    {
+      "model": "4",
+      "start": 200,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 54907.63825289,
+      "weight_sha256": "a5dd240a1024993f3907044b9e205545200a6d9d1d828470e990a51a028f88b8"
+    },
+    {
+      "model": "fit4",
+      "start": 200,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 47848.68558953,
+      "weight_sha256": "bb2637dfb3cc8de68ca209de70cefffe21c555378a0c13158f61bfd45b10ea60"
+    },
+    {
+      "model": "attention8",
+      "start": 200,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 28723.25613962,
+      "weight_sha256": "b7bb37a475f3f1dd467786fa4017e6f2bbd3d53e0d9992478baee3f94d337600"
+    },
+    {
+      "model": "torch",
+      "start": 208,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 27166.020263671875,
+      "weight_sha256": "248dfc3911869ec493c76e65bf2fcf7f615828b0254c12b473182f0f81d3a707"
+    },
+    {
+      "model": "32",
+      "start": 208,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 27166.29124097,
+      "weight_sha256": "2d44415313a59bc566f4497d83d1fe5901079a72f8622aff068bd749a243e7cf"
+    },
+    {
+      "model": "8",
+      "start": 208,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 27253.71250389,
+      "weight_sha256": "10b9c6d02e88552438ea873516e734f21d0fc19baec3775b1a04b0d66add803b"
+    },
+    {
+      "model": "4",
+      "start": 208,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 50772.274576619995,
+      "weight_sha256": "a5dd240a1024993f3907044b9e205545200a6d9d1d828470e990a51a028f88b8"
+    },
+    {
+      "model": "fit4",
+      "start": 208,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 44916.75337291,
+      "weight_sha256": "bb2637dfb3cc8de68ca209de70cefffe21c555378a0c13158f61bfd45b10ea60"
+    },
+    {
+      "model": "attention8",
+      "start": 208,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 27283.15190152,
+      "weight_sha256": "b7bb37a475f3f1dd467786fa4017e6f2bbd3d53e0d9992478baee3f94d337600"
+    },
+    {
+      "model": "torch",
+      "start": 216,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 28392.41064453125,
+      "weight_sha256": "248dfc3911869ec493c76e65bf2fcf7f615828b0254c12b473182f0f81d3a707"
+    },
+    {
+      "model": "32",
+      "start": 216,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 28392.67362759,
+      "weight_sha256": "2d44415313a59bc566f4497d83d1fe5901079a72f8622aff068bd749a243e7cf"
+    },
+    {
+      "model": "8",
+      "start": 216,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 28480.9750514,
+      "weight_sha256": "10b9c6d02e88552438ea873516e734f21d0fc19baec3775b1a04b0d66add803b"
+    },
+    {
+      "model": "4",
+      "start": 216,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 55219.10210536,
+      "weight_sha256": "a5dd240a1024993f3907044b9e205545200a6d9d1d828470e990a51a028f88b8"
+    },
+    {
+      "model": "fit4",
+      "start": 216,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 47580.14836543,
+      "weight_sha256": "bb2637dfb3cc8de68ca209de70cefffe21c555378a0c13158f61bfd45b10ea60"
+    },
+    {
+      "model": "attention8",
+      "start": 216,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 28633.9918765,
+      "weight_sha256": "b7bb37a475f3f1dd467786fa4017e6f2bbd3d53e0d9992478baee3f94d337600"
+    },
+    {
+      "model": "torch",
+      "start": 224,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 27721.292236328125,
+      "weight_sha256": "248dfc3911869ec493c76e65bf2fcf7f615828b0254c12b473182f0f81d3a707"
+    },
+    {
+      "model": "32",
+      "start": 224,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 27721.55307134,
+      "weight_sha256": "2d44415313a59bc566f4497d83d1fe5901079a72f8622aff068bd749a243e7cf"
+    },
+    {
+      "model": "8",
+      "start": 224,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 27801.80840566,
+      "weight_sha256": "10b9c6d02e88552438ea873516e734f21d0fc19baec3775b1a04b0d66add803b"
+    },
+    {
+      "model": "4",
+      "start": 224,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 53674.238303570004,
+      "weight_sha256": "a5dd240a1024993f3907044b9e205545200a6d9d1d828470e990a51a028f88b8"
+    },
+    {
+      "model": "fit4",
+      "start": 224,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 47138.541543,
+      "weight_sha256": "bb2637dfb3cc8de68ca209de70cefffe21c555378a0c13158f61bfd45b10ea60"
+    },
+    {
+      "model": "attention8",
+      "start": 224,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 27895.68981282,
+      "weight_sha256": "b7bb37a475f3f1dd467786fa4017e6f2bbd3d53e0d9992478baee3f94d337600"
+    },
+    {
+      "model": "torch",
+      "start": 232,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 27831.181640625,
+      "weight_sha256": "248dfc3911869ec493c76e65bf2fcf7f615828b0254c12b473182f0f81d3a707"
+    },
+    {
+      "model": "32",
+      "start": 232,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 27831.44120002,
+      "weight_sha256": "2d44415313a59bc566f4497d83d1fe5901079a72f8622aff068bd749a243e7cf"
+    },
+    {
+      "model": "8",
+      "start": 232,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 27938.84259035,
+      "weight_sha256": "10b9c6d02e88552438ea873516e734f21d0fc19baec3775b1a04b0d66add803b"
+    },
+    {
+      "model": "4",
+      "start": 232,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 54779.56836833,
+      "weight_sha256": "a5dd240a1024993f3907044b9e205545200a6d9d1d828470e990a51a028f88b8"
+    },
+    {
+      "model": "fit4",
+      "start": 232,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 47040.15951255,
+      "weight_sha256": "bb2637dfb3cc8de68ca209de70cefffe21c555378a0c13158f61bfd45b10ea60"
+    },
+    {
+      "model": "attention8",
+      "start": 232,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 28009.55195182,
+      "weight_sha256": "b7bb37a475f3f1dd467786fa4017e6f2bbd3d53e0d9992478baee3f94d337600"
+    },
+    {
+      "model": "torch",
+      "start": 240,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 28159.794677734375,
+      "weight_sha256": "248dfc3911869ec493c76e65bf2fcf7f615828b0254c12b473182f0f81d3a707"
+    },
+    {
+      "model": "32",
+      "start": 240,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 28160.05662442,
+      "weight_sha256": "2d44415313a59bc566f4497d83d1fe5901079a72f8622aff068bd749a243e7cf"
+    },
+    {
+      "model": "8",
+      "start": 240,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 28234.86317779,
+      "weight_sha256": "10b9c6d02e88552438ea873516e734f21d0fc19baec3775b1a04b0d66add803b"
+    },
+    {
+      "model": "4",
+      "start": 240,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 54430.01142732,
+      "weight_sha256": "a5dd240a1024993f3907044b9e205545200a6d9d1d828470e990a51a028f88b8"
+    },
+    {
+      "model": "fit4",
+      "start": 240,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 46586.20114929,
+      "weight_sha256": "bb2637dfb3cc8de68ca209de70cefffe21c555378a0c13158f61bfd45b10ea60"
+    },
+    {
+      "model": "attention8",
+      "start": 240,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 28313.96253361,
+      "weight_sha256": "b7bb37a475f3f1dd467786fa4017e6f2bbd3d53e0d9992478baee3f94d337600"
+    },
+    {
+      "model": "torch",
+      "start": 248,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 27743.423095703125,
+      "weight_sha256": "248dfc3911869ec493c76e65bf2fcf7f615828b0254c12b473182f0f81d3a707"
+    },
+    {
+      "model": "32",
+      "start": 248,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 27743.69390611,
+      "weight_sha256": "2d44415313a59bc566f4497d83d1fe5901079a72f8622aff068bd749a243e7cf"
+    },
+    {
+      "model": "8",
+      "start": 248,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 27813.90820677,
+      "weight_sha256": "10b9c6d02e88552438ea873516e734f21d0fc19baec3775b1a04b0d66add803b"
+    },
+    {
+      "model": "4",
+      "start": 248,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 54177.42554441,
+      "weight_sha256": "a5dd240a1024993f3907044b9e205545200a6d9d1d828470e990a51a028f88b8"
+    },
+    {
+      "model": "fit4",
+      "start": 248,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 46615.62821604,
+      "weight_sha256": "bb2637dfb3cc8de68ca209de70cefffe21c555378a0c13158f61bfd45b10ea60"
+    },
+    {
+      "model": "attention8",
+      "start": 248,
+      "windows": 8,
+      "targets": 8184,
+      "nll": 27953.11341102,
+      "weight_sha256": "b7bb37a475f3f1dd467786fa4017e6f2bbd3d53e0d9992478baee3f94d337600"
     }
   ]
 }
