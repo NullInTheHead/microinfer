@@ -65,7 +65,7 @@ l2_kib = int(hardware["hw.l2cachesize"]) // 1024
 # One input row contains 768 single-precision activations. No tile can
 # contain more than the 32 positions present in this prompt.
 panel_kib = [min(tile, 32) * 768 * 4 // 1024 for tile in tiles]
-labels = [f"{tile}\n{size} KiB" for tile, size in zip(tiles, panel_kib)]
+labels = [f"{tile}\n{size} KiB" for tile, size in zip(tiles, panel_kib, strict=True)]
 axes[1, 1].set_xticks(range(len(tiles)), labels)
 axes[1, 1].set_xlabel(
     f"Input panel only   •   L1D {l1_kib} KiB   •   L2 {l2_kib / 1024:g} MiB",
