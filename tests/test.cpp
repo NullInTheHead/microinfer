@@ -38,13 +38,16 @@ int main(int argc, char **argv) {
     for (int bits : {4, 8}) {
         Matrix w{1, 96, bits, {}, {}};
         for (int j = 0; j < 3; ++j) {
-            w.codes.insert(w.codes.end(), {0, 60}); // binary16 1.0
+            // Signed binary16 scales must work in both scalar and SIMD paths.
+            w.codes.push_back(0);
+            w.codes.push_back(j == 1 ? 0xbc : 0x3c); // -1 or +1
             w.codes.insert(w.codes.end(), 4 * bits, 0xFE);
         }
         Vec v(96);
         w.unpack(0, v.data());
         for (int j = 0; j < 96; ++j) {
-            check(v[j] == ((bits == 4 && j % 2) ? -1 : -2), "unpack");
+            int sign = j / 32 == 1 ? -1 : 1;
+            check(v[j] == sign * ((bits == 4 && j % 2) ? -1 : -2), "unpack");
         }
     }
 
@@ -55,7 +58,7 @@ int main(int argc, char **argv) {
             b = uint8_t(rng());
         }
         for (size_t i = 0; i < w.codes.size(); i += bits * 4 + 2) {
-            w.codes[i + 1] &= 0x3f;
+            w.codes[i + 1] &= 0xbf;
         }
         Vec ref(w.cols), got(w.cols);
         for (int j = 0; j < w.rows; ++j) {

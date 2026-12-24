@@ -22,10 +22,11 @@ inline void check(bool ok, const char *message) {
 }
 
 inline float scale16(const uint8_t *p) {
-    // Scales are nonnegative IEEE binary16 values.
+    // GGML Q4_0 can use either sign for its binary16 scale.
     int x = p[0] | (p[1] << 8);
-    int e = x >> 10;
-    return std::ldexp(float((x & 1023) + (e ? 1024 : 0)), (e ? e : 1) - 25);
+    int e = (x >> 10) & 31;
+    float mantissa = float((x & 1023) + (e ? 1024 : 0));
+    return std::ldexp(x & 0x8000 ? -mantissa : mantissa, (e ? e : 1) - 25);
 }
 
 inline int nibble(int x) {
