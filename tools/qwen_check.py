@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 import numpy as np
-from qwen_audit import stream_check, summary
+from qwen_audit import check_arm, stream_check, summary
 from qwen_export import DIRECTORY, QWEN
 from qwen_reference import PROMPTS, SCRATCH, SOURCE, STEPS, chat, digest
 
@@ -75,10 +75,14 @@ def compare(tag, ref):
         with np.load(SCRATCH / f"prompt-{i}.npz", allow_pickle=False) as data:
             hidden = data["hidden"]
             logits = data["logits"]
+        if logits.shape != (logits_size,):
+            raise ValueError("Invalid reference logits")
         if hidden.shape != (QWEN.layers + 1, len(row["ids"]), QWEN.width):
             raise ValueError("Invalid reference shape")
         states = trace[: hidden.size].reshape(hidden.shape)
         scores = trace[hidden.size : hidden.size + logits_size]
+        if scores.size != logits_size:
+            raise ValueError("Truncated output logits")
         trace = trace[hidden.size + logits_size :]
         errors = np.abs(states - hidden).max(axis=(1, 2))
         diff = np.abs(scores - logits)
@@ -126,13 +130,7 @@ def main():
     out.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
 
     if args.arm:
-        result = report["arm"]["summary"]
-        if (
-            result["hidden_max"] > 0.001
-            or result["logit_max"] > 0.01
-            or result["exact"] != result["prompts"]
-        ):
-            raise SystemExit("Arm numerical check failed. Inspect the candidate report.")
+        check_arm(report)
 
 
 if __name__ == "__main__":

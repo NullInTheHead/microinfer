@@ -18,7 +18,7 @@ python tools/chat.py --model qwen --tokens 40 'Describe a key-value cache in one
 
 Omit the prompt for a terminal session. Each turn starts with an empty cache. Applications can send requests directly to the C++ process over [standard input](docs/text.md). The stream is local and opens no network port.
 
-The [Qwen verification](docs/qwen.md#results-on-eight-prompts) matched 85/85 greedy IDs against Transformers in both FP32 and INT8. Hidden-state differences reached 0.00243 in FP32 and 7.73 in INT8. The [native tokenizer study](docs/text.md) matched all 582,225 corpus IDs across both vocabularies. The quality and timing tables below use GPT-2.
+The [Qwen verification](docs/qwen.md#results-on-eight-prompts) matched 85/85 greedy IDs against Transformers in both FP32 and INT8. The default builds reached maximum hidden-state errors of 0.00243 in FP32 and 7.73 in INT8. A separate [Arm FP32 verification build](docs/qwen.md#arm-fp32-verification) matched every recorded hidden value and all 85 IDs on the same prompts. Its largest logit error was 0.0000248. The [native tokenizer study](docs/text.md) matched all 582,225 corpus IDs across both vocabularies. The quality and timing tables below use GPT-2.
 
 ## Integration and embedded tests
 

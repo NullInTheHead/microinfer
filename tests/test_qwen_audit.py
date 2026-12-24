@@ -9,7 +9,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from qwen_audit import OUTPUT, check
+from qwen_audit import ARM_OUTPUT, OUTPUT, check, check_arm, summary
 
 
 class ArchiveTest(unittest.TestCase):
@@ -22,6 +22,49 @@ class ArchiveTest(unittest.TestCase):
 
     def test_replay(self):
         self.validate(self.data)
+
+    def test_arm_replay(self):
+        check_arm(json.loads(ARM_OUTPUT.read_text()), self.data)
+
+    def test_arm_requires_original_evidence(self):
+        edits = (
+            lambda d: d["reference"]["prompts"][0].update(digest="0" * 64),
+            lambda d: d["arm"].update(weights="f" * 64),
+            lambda d: d["arm"]["binaries"].clear(),
+            lambda d: d["arm"]["summary"].update(hidden_max=0.0001),
+            lambda d: d["arm"]["rows"][1]["hidden_max_per_state"].pop(),
+            lambda d: d["arm"]["rows"][1].update(logit_mean=float("nan")),
+            lambda d: d["arm"]["rows"][1]["continuation"].pop(),
+        )
+        for i, edit in enumerate(edits):
+            with self.subTest(edit=i):
+                data = json.loads(ARM_OUTPUT.read_text())
+                edit(data)
+                with self.assertRaises(ValueError):
+                    check_arm(data, self.data)
+
+    def test_arm_thresholds_and_greedy_with_recomputed_summary(self):
+        data = json.loads(ARM_OUTPUT.read_text())
+        row = data["arm"]["rows"][0]
+        row["hidden_max_per_state"][24] = 0.001
+        row["logit_max"] = 0.01
+        data["arm"]["summary"] = summary(data, "arm")
+        check_arm(data, self.data)
+        for field, index, value in [
+            ("hidden_max_per_state", 24, 0.001001),
+            ("logit_max", None, 0.010001),
+            ("continuation", 0, row["continuation"][0] + 1),
+        ]:
+            with self.subTest(field=field):
+                changed = copy.deepcopy(data)
+                current = changed["arm"]["rows"][0]
+                if index is None:
+                    current[field] = value
+                else:
+                    current[field][index] = value
+                changed["arm"]["summary"] = summary(changed, "arm")
+                with self.assertRaises(ValueError):
+                    check_arm(changed, self.data)
 
     def test_change_evidence(self):
         edits = (
